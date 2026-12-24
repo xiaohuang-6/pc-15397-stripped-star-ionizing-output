@@ -1,12 +1,24 @@
 PC-15397 VERIFICATION PASSED
-manifest_files=6 shards=4 replicas=2048 unique_seeds=2048
+legacy_archive: manifest_files=6 shards=4 replicas=2048 unique_seeds=2048
 salpeter_analytic_mean=165051.73 empirical_mean=164996.12 empirical_sd=1409.73 z=-1.804
 blackbody_x_min=1.232709 rel_err_n60_vs_n500=0.000e+00
-invariants: positivity=0 subset=0 total_mono=0 stripped_mono=0
-shard=0 p=0.10 mean_share_HI=0.0713 mean_share_HeI=0.7019 mean_share_HeII=0.9803 mean_Qstrip_HI_per_Msun=1.298e+44 mean_Qstrip_HeII_per_Msun=5.005e+42
-shard=1 p=0.25 mean_share_HI=0.1543 mean_share_HeI=0.8077 mean_share_HeII=0.9868 mean_Qstrip_HI_per_Msun=3.353e+44 mean_Qstrip_HeII_per_Msun=1.231e+43
-shard=2 p=0.40 mean_share_HI=0.2171 mean_share_HeI=0.8493 mean_share_HeII=0.9926 mean_Qstrip_HI_per_Msun=5.431e+44 mean_Qstrip_HeII_per_Msun=2.160e+43
-shard=3 p=0.55 mean_share_HI=0.2804 mean_share_HeI=0.8796 mean_share_HeII=0.9954 mean_Qstrip_HI_per_Msun=7.723e+44 mean_Qstrip_HeII_per_Msun=3.110e+43
-exceedance_HI: gt50=51/2048 gt90=0/2048 gt99=0/2048
-exceedance_HeI: gt50=1761/2048 gt90=1176/2048 gt99=230/2048
-exceedance_HeII: gt50=2030/2048 gt90=1991/2048 gt99=1945/2048
+legacy_invariants: positivity=0 subset=0 total_mono=0 stripped_mono=0
+legacy_shard=0 p=0.10 share_HI=0.0713 share_HeI=0.7019 share_HeII=0.9803 Qstrip_HI_per_Msun=1.298e+44 Qstrip_HeII_per_Msun=5.005e+42
+legacy_shard=1 p=0.25 share_HI=0.1543 share_HeI=0.8077 share_HeII=0.9868 Qstrip_HI_per_Msun=3.353e+44 Qstrip_HeII_per_Msun=1.231e+43
+legacy_shard=2 p=0.40 share_HI=0.2171 share_HeI=0.8493 share_HeII=0.9926 Qstrip_HI_per_Msun=5.431e+44 Qstrip_HeII_per_Msun=2.160e+43
+legacy_shard=3 p=0.55 share_HI=0.2804 share_HeI=0.8796 share_HeII=0.9954 Qstrip_HI_per_Msun=7.723e+44 Qstrip_HeII_per_Msun=3.110e+43
+kroupa_mass_fraction_M_ge_3_Msun=0.350175
+z002_manifest_files=4 repro_match=EXACT G18_models_per_Z=23 G19_epochs_per_Z=14
+z002_vs_Gotberg2019_Table4_rms_dex_11_500_Myr: HI=0.069 HeI=0.083 HeII=0.190
+z002_vs_Gotberg2019_Table4_max_abs_dex_11_500_Myr: HI=0.118 HeI=0.143 HeII=0.333
+z002_per_Msun_comparison (11..500 Myr):
+  t= 11 Myr Nst= 94.6 | HI=6.608e+44/7.943e+44 (d=-0.080, sh=0.768/0.799) | HeI=4.170e+44/5.012e+44 (d=-0.080) | HeII=3.604e+42/3.981e+42 (d=-0.043, nlte-bb=-0.874)
+  t= 20 Myr Nst=130.6 | HI=2.572e+44/2.512e+44 (d=+0.010, sh=0.953/0.952) | HeI=1.289e+44/1.585e+44 (d=-0.090) | HeII=1.282e+41/1.585e+41 (d=-0.092, nlte-bb=-1.264)
+  t= 30 Myr Nst=148.8 | HI=1.034e+44/1.259e+44 (d=-0.085, sh=0.970/0.976) | HeI=4.538e+43/6.310e+43 (d=-0.143) | HeII=1.993e+40/3.162e+40 (d=-0.201, nlte-bb=-1.365)
+  t= 50 Myr Nst=185.9 | HI=3.819e+43/5.012e+43 (d=-0.118, sh=0.987/0.990) | HeI=1.520e+43/1.995e+43 (d=-0.118) | HeII=1.165e+39/1.585e+39 (d=-0.134, nlte-bb=-1.703)
+  t=100 Myr Nst=263.3 | HI=1.110e+43/1.259e+43 (d=-0.055, sh=0.997/0.998) | HeI=2.875e+42/3.162e+42 (d=-0.041) | HeII=1.049e+37/1.585e+37 (d=-0.179, nlte-bb=-2.575)
+  t=200 Myr Nst=356.7 | HI=1.888e+42/1.995e+42 (d=-0.024, sh=1.000/1.000) | HeI=1.403e+41/1.585e+41 (d=-0.053) | HeII=5.410e+35/2.512e+35 (d=+0.333, nlte-bb=-2.550)
+  t=300 Myr Nst=424.1 | HI=4.242e+41/3.981e+41 (d=+0.028, sh=1.000/1.000) | HeI=6.517e+40/6.310e+40 (d=+0.014) | HeII=5.893e+35/5.012e+35 (d=+0.070, nlte-bb=-1.605)
+  t=500 Myr Nst=554.8 | HI=1.907e+40/1.585e+40 (d=+0.080, sh=1.000/1.000) | HeI=4.330e+38/3.981e+38 (d=+0.036) | HeII=9.360e+33/5.012e+33 (d=+0.271, nlte-bb=-2.051)
+z002_csf_vs_Gotberg2024_Table1: model={'1.0-1.4': 19703.6, '1.4-2.6': 11670.6, '2.6-5.0': 2856.8, '5.0-10.0': 785.4} ref={'1.0-1.4': 17168, '1.4-2.6': 10655, '2.6-5.0': 2913, '5.0-10.0': 1067}
+STATUS: PASS

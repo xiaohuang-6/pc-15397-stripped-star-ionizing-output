@@ -3,86 +3,37 @@
   "problem_no": 15397,
   "title": "Ionizing photon output of binary-stripped stars in metal-poor clusters",
   "status": "partially_resolved",
-  "submission_type": "synthetic_sensitivity_study",
-  "claim_scope": "Exploratory synthetic Monte Carlo sensitivity study using a Salpeter [3, 100] M_sun coeval burst and blackbody ionizing photon tail integrals above 13.6, 24.6, and 54.4 eV. Omits non-LTE stellar atmospheres, metallicity-dependent tracks, and explicit binary mass-transfer evolution. Does not produce calibrated astrophysical predictions.",
-  "shards": 4,
-  "replicas_per_shard": 512,
-  "total_replicas": 2048,
-  "stars_per_replica": 20000,
-  "total_stellar_draws": 40960000,
-  "parameters": {
-    "imf": "Salpeter dN/dM ~ M^-2.35 on [3, 100] M_sun",
-    "age_Myr": "3..42 (discrete integer grid, 3 + idx mod 40)",
-    "stripping_probability_by_shard": {
-      "0": 0.1,
-      "1": 0.25,
-      "2": 0.4,
-      "3": 0.55
-    },
-    "stripped_temperature_ref_K": [60000.0, 110000.0],
-    "duration_fraction": [0.05, 0.25],
-    "thresholds_eV": [13.6, 24.6, 54.4]
+  "submission_type": "metallicity_dependent_population_synthesis_and_legacy_sensitivity_archive",
+  "claim_scope": "Metallicity-dependent (Z=0.002 and Z=0.014) Kroupa [0.1,100] M_sun binary-population synthesis coupled directly to published Gotberg et al. (2018) CMFGEN non-LTE stripped-star grids, Hurley, Pols & Tout (2000) lifetimes, and Gotberg et al. (2024) late-expansion cutoff, quantitatively benchmarked per M_sun against Gotberg et al. (2019) Table 4 (Z=0.002) and Table 1 (Z=0.014). Retains the unchanged legacy 2,048-replica Salpeter [3,100] M_sun synthetic archive for transparency and normalization auditing.",
+  "z002_calibrated_model": {
+    "metallicities_modeled": [0.002, 0.014],
+    "imf": "Kroupa (2001) on [0.1, 100] M_sun",
+    "cluster_mass_Msun": 1000000.0,
+    "p_CE_fiducial": 0.35,
+    "p_CE_sensitivity": [0.15, 0.35, 0.55],
+    "t_He_scale_sensitivity": [0.8, 1.0, 1.2],
+    "late_expansion_M_strip_drop_Msun": {"Z_0.002": 8.6, "Z_0.014": null},
+    "g18_models_per_metallicity": 23,
+    "g19_epochs_per_metallicity": 14,
+    "kroupa_mass_fraction_M_ge_3_Msun": 0.350175,
+    "rms_dex_vs_Gotberg2019_Table4_11_500_Myr": {"HI": 0.069, "HeI": 0.083, "HeII": 0.19},
+    "max_abs_dex_vs_Gotberg2019_Table4_11_500_Myr": {"HI": 0.118, "HeI": 0.143, "HeII": 0.333},
+    "HeII_nlte_minus_bb_dex_samples": {"11_Myr": -0.874, "20_Myr": -1.264, "100_Myr": -2.575, "500_Myr": -2.051},
+    "continuous_sf_Z0.002_vs_G24_Table1": {
+      "model": {"1.0-1.4": 19703.6, "1.4-2.6": 11670.6, "2.6-5.0": 2856.8, "5.0-10.0": 785.4},
+      "ref_G24": {"1.0-1.4": 17168, "1.4-2.6": 10655, "2.6-5.0": 2913, "5.0-10.0": 1067}
+    }
   },
-  "key_metrics": {
+  "legacy_archive": {
+    "shards": 4,
+    "replicas_per_shard": 512,
+    "total_replicas": 2048,
+    "stars_per_replica": 20000,
     "analytic_salpeter_mean_mass_Msun": 165051.73,
     "empirical_mean_mass_Msun": 164996.12,
     "empirical_mass_sd_Msun": 1409.73,
     "empirical_mass_z_score": -1.804,
     "blackbody_max_truncation_rel_err_n60_vs_n500": 0.0,
-    "invariant_violations": {
-      "positivity": 0,
-      "subset_ordering": 0,
-      "threshold_monotonicity_total": 0,
-      "threshold_monotonicity_stripped": 0
-    },
-    "share_exceedance_counts_of_2048": {
-      "HI_gt_50pct": 51,
-      "HI_gt_90pct": 0,
-      "HI_gt_99pct": 0,
-      "HeI_gt_50pct": 1761,
-      "HeI_gt_90pct": 1176,
-      "HeI_gt_99pct": 230,
-      "HeII_gt_50pct": 2030,
-      "HeII_gt_90pct": 1991,
-      "HeII_gt_99pct": 1945
-    },
-    "mean_shares_by_shard": {
-      "0": {"probability": 0.1, "HI": 0.0713, "HeI": 0.7019, "HeII": 0.9803},
-      "1": {"probability": 0.25, "HI": 0.1543, "HeI": 0.8077, "HeII": 0.9868},
-      "2": {"probability": 0.4, "HI": 0.2171, "HeI": 0.8493, "HeII": 0.9926},
-      "3": {"probability": 0.55, "HI": 0.2804, "HeI": 0.8796, "HeII": 0.9954}
-    }
-  },
-  "references": [
-    {
-      "citation": "Götberg et al. (2019), A&A 629, A134",
-      "url": "https://arxiv.org/abs/1908.06102",
-      "role": "posed/progress"
-    },
-    {
-      "citation": "Subramaniam et al. (2026), Space Science Reviews",
-      "url": "https://doi.org/10.1007/s11214-026-01310-w",
-      "role": "restated_as_open"
-    },
-    {
-      "citation": "Drout et al. (2023), Science",
-      "url": "https://arxiv.org/abs/2307.00061",
-      "role": "settled_context"
-    },
-    {
-      "citation": "Götberg et al. (2023)",
-      "url": "https://arxiv.org/abs/2307.00074",
-      "role": "settled_context"
-    },
-    {
-      "citation": "Ramachandran et al. (2024), A&A 692, A90",
-      "url": "https://doi.org/10.1051/0004-6361/202449665",
-      "role": "settled_context"
-    },
-    {
-      "citation": "Götberg et al. (2024)",
-      "url": "https://arxiv.org/abs/2412.05356",
-      "role": "settled_context"
-    }
-  ]
+    "invariant_violations": {"positivity": 0, "subset_ordering": 0, "threshold_monotonicity_total": 0, "threshold_monotonicity_stripped": 0}
+  }
 }

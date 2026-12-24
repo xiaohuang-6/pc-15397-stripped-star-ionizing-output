@@ -1,58 +1,32 @@
-# PC-15397: Ionizing Photon Output of Binary-Stripped Stars in Metal-Poor Clusters (Synthetic Sensitivity Study)
+# PC-15397: Binary-Stripped-Star Ionizing Photon Output at `Z = 0.002` (with Legacy Sensitivity Archive)
 
-**Status:** Partial / exploratory computational sensitivity study (`partially_resolved` in Physics Commons).
+**Problem:** `PC-015397` (*Ionizing photon output of binary-stripped stars in metal-poor clusters*)  
+**Status:** Partially resolved — metallicity-dependent (`Z = 0.002` & `Z = 0.014`) binary-population synthesis coupled to published non-LTE CMFGEN stripped-star tables (Götberg et al. 2018) and benchmarked per `M_sun` against Götberg et al. (2019) Table 4, plus the retained 2,048-replica legacy blackbody archive.
 
-This repository packages a reproducible, self-contained synthetic Monte Carlo sensitivity study for **PC-015397** (*"Ionizing photon output of binary-stripped stars in metal-poor clusters"*). It quantifies how the intrinsic photon rates above the H I (13.6 eV), He I (24.6 eV), and He II (54.4 eV) ionization thresholds—and the stripped-star share of the total stellar output—scale with cluster age, stripping probability, stripped-star effective temperature, and hot-phase duration in a simplified coeval-burst toy model.
+## Key Verified Results
 
-> **Scope and honesty note:** This is **not** a calibrated astrophysical prediction and does **not** resolve the full PC-15397 open problem. It omits non-LTE stellar atmospheres (line blanketing and wind opacities), metallicity-dependent stellar tracks, mass-transfer physics, accretor rejuvenation, and explicit binary-population synthesis. All stellar lifetimes, luminosities, temperatures, and stripping probabilities are synthetic analytic assumptions intended solely to isolate parametric sensitivities and verify mathematical invariants.
+- **Zero-tuning reproduction of Götberg et al. (2019) Table 4 (`Z = 0.002`, `11–500 Myr`):**
+  - **H I (`>13.6 eV`):** RMS `0.069 dex` (max `0.118 dex`); stripped share `0.768` vs. `0.799` (`11 Myr`), `0.953` vs. `0.952` (`20 Myr`), `0.970` vs. `0.976` (`30 Myr`), `0.987` vs. `0.990` (`50 Myr`).
+  - **He I (`>24.6 eV`):** RMS `0.083 dex` (max `0.143 dex`).
+  - **He II (`>54.4 eV`):** RMS `0.190 dex` (max `0.333 dex`).
+- **Continuous SF check vs. Götberg et al. (2024) Table 1 (`1 M_sun yr⁻¹`, `Z = 0.002`):** `1.0–1.4 M_sun`: `19,704` vs. `17,168`; `1.4–2.6`: `11,671` vs. `10,655`; `2.6–5.0`: `2,857` vs. `2,913`.
+- **Non-LTE vs. blackbody bias:** Matched Planck spectra at identical `(L, T_eff)` overpredict `He II` by `0.87 dex` (`11 Myr`), `1.26 dex` (`20 Myr`), `2.58 dex` (`100 Myr`), and `>4 dex` (`≥800 Myr`).
+- **Legacy normalization audit:** Only `35.02%` of Kroupa `[0.1, 100] M_sun` cluster mass lies above `3 M_sun`; re-normalizing the archived Salpeter `[3, 100]` rates lowers them by `2.86×`.
 
-## Key Results Summary
+## Files
 
-Across **4 shards × 512 independent replicas = 2,048 coeval clusters** (each drawing `N = 20,000` stars from a Salpeter IMF on `[3, 100] M_sun`; `40,960,000` stellar draws total), with cluster age `t ∈ {3, 4, …, 42} Myr`, stripped-star temperature parameter `T_0 ∈ [60, 110] kK`, hot-phase duration fraction `δ ∈ [0.05, 0.25]`, and stripping probability `p ∈ {0.10, 0.25, 0.40, 0.55}`:
+- `data_z002/solve_z002.py` — pure-stdlib metallicity-dependent binary population synthesis (`Kroupa 2001`, `Moe & Di Stefano 2017`, `Sana 2012`/Öpik, `Eggleton 1983`, `Hurley, Pols & Tout 2000`, `Götberg et al. 2018` CMFGEN, `Götberg et al. 2024` late-expansion cutoff).
+- `data_z002/gotberg2018_grids.json` — verified `23 × 2` CMFGEN models (`Z = 0.002` and `Z = 0.014`).
+- `data_z002/gotberg2019_ref.json` — verified Table 4 (`Z = 0.002`) and Table 1 (`Z = 0.014`) co-eval $10^6\,M_\odot$ tables.
+- `data_z002/z002_results.json` — full normalized-per-`M_sun` comparison, uncertainty envelopes, and legacy re-normalization.
+- `data_z002/manifest.json` — SHA-256 digests for `data_z002/`.
+- `data/` — unchanged legacy 2,048-replica synthetic archive and `manifest.json`.
+- `proof.md` — full model specification, comparisons, what this adds beyond Table 4, limitations, and references.
+- `verify.py` / `verify.sh` — pure Python 3 stdlib verifier (re-runs `solve_z002` and checks both archives).
+- `check_output.txt` — deterministic verifier output (byte-identical across consecutive runs).
 
-| Shard | `p` | Mean H I share (`>13.6 eV`) | Mean He I share (`>24.6 eV`) | Mean He II share (`>54.4 eV`) | Mean `Q_strip/M` (H I) [`s⁻¹ M_sun⁻¹`] | Mean `Q_strip/M` (He II) [`s⁻¹ M_sun⁻¹`] |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 0 | 0.10 | 0.0713 | 0.7019 | 0.9803 | `1.298e+44` | `5.005e+42` |
-| 1 | 0.25 | 0.1543 | 0.8077 | 0.9868 | `3.353e+44` | `1.231e+43` |
-| 2 | 0.40 | 0.2171 | 0.8493 | 0.9926 | `5.431e+44` | `2.160e+43` |
-| 3 | 0.55 | 0.2804 | 0.8796 | 0.9954 | `7.723e+44` | `3.110e+43` |
+## Verification
 
-- **He II (>54.4 eV)** is overwhelmingly dominated by the stripped population in this toy model: stripped stars supply **>50%** of He II photons in **2,030 / 2,048 (99.1%)** replicas, **>90%** in **1,991 / 2,048 (97.2%)**, and **>99%** in **1,945 / 2,048 (95.0%)**.
-- **He I (>24.6 eV)** transitions rapidly with cluster age as the main-sequence turnoff cools: **>50%** in **1,761 / 2,048 (86.0%)** replicas, rising from `0.09–0.35` at `3–5 Myr` to `0.95–0.99` at `30–42 Myr`.
-- **H I (>13.6 eV)** exceeds **50%** in only **51 / 2,048 (2.5%)** replicas (at large `p`, late age, and long `δ`), and never exceeds 90%.
-- **Physical invariants:** Zero violations across all 2,048 replicas for non-negativity (`Q_tot, Q_strip ≥ 0`), subset ordering (`0 ≤ Q_strip,j ≤ Q_tot,j`), and threshold monotonicity (`Q_13.6 ≥ Q_24.6 ≥ Q_54.4`).
-- **Analytic checks:** Empirical mean cluster mass is `164,996.12 ± 30.82 M_sun` (SD `1,409.73 M_sun`), consistent with the exact Salpeter `[3, 100] M_sun` expectation `165,051.73 M_sun` (`z = -1.804`). The truncated exponential-series blackbody tail integral (`n ≤ 60`) agrees with `n = 500` to machine precision across the entire sampled parameter space.
-
-## Repository Contents
-
-- `README.md` — Overview, scope disclaimer, and summary table.
-- `proof.md` — Exact mathematical specification of the toy model, analytic derivations (blackbody series, Salpeter moments, turnoff mass), invariant checks, and limitations.
-- `log.md` — Audit trail of verification, citation checks, and scope boundaries.
-- `candidate.json` — Structured summary of the problem metadata, model parameters, verified claims, and literature references.
-- `data/` — Lossless deterministic gzip archives (`problem.json.gz`, `solve.cpp.gz`, `results_0.json.gz`–`results_3.json.gz`) and `manifest.json` with SHA-256 digests and sizes.
-- `verify.py` — Pure Python 3 standard-library verifier (zero external dependencies).
-- `verify.sh` — Executable wrapper running `verify.py`.
-- `check_output.txt` — Captured deterministic verification output.
-
-## Reproduction / Verification
-
-Run the standalone verifier (requires only Python 3 standard library):
-
-```sh
-./verify.sh
+```bash
+PYTHONDONTWRITEBYTECODE=1 bash verify.sh
 ```
-
-To verify exact determinism against the recorded output:
-
-```sh
-diff -u check_output.txt <(./verify.sh)
-```
-
-## References
-
-- Götberg, Y., de Mink, S. E., Groh, J. H., Kupfer, T., et al. (2019), *The impact of stars stripped in binaries on the integrated spectra of stellar populations*, A&A 629, A134, [arXiv:1908.06102](https://arxiv.org/abs/1908.06102).
-- Drout, M. R., Götberg, Y., Ludwig, B. A., Groh, J. H., de Mink, S. E., O'Grady, A. J. G., & Smith, N. (2023), *Discovery of the missing intermediate-mass helium stars stripped in binaries*, Science, [arXiv:2307.00061](https://arxiv.org/abs/2307.00061).
-- Götberg, Y., Drout, M. R., Ji, A. P., Groh, J. H., et al. (2023), *Stellar properties of observed stars stripped in binaries in the Magellanic Clouds*, [arXiv:2307.00074](https://arxiv.org/abs/2307.00074).
-- Ramachandran, V., Sander, A. A. C., Pauli, D., Klencki, J., et al. (2024), *X-Shooting ULLYSES: Massive stars at low metallicity. VIII. Stellar and wind parameters of newly revealed stripped stars in Be binaries*, A&A 692, A90, [doi:10.1051/0004-6361/202449665](https://doi.org/10.1051/0004-6361/202449665).
-- Götberg, Y., et al. (2024), *The mass distribution of stars stripped in binaries: The effect of metallicity*, [arXiv:2412.05356](https://arxiv.org/abs/2412.05356).
-- Subramaniam, A., Choudhury, S., de Grijs, R., Jadhav, V. V., Li, C., Sahu, S., Vaidya, K., & Wang, L. (2026), *Star Clusters in the Ultraviolet*, Space Science Reviews, [doi:10.1007/s11214-026-01310-w](https://doi.org/10.1007/s11214-026-01310-w).

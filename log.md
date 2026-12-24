@@ -1,17 +1,14 @@
-# Audit Log (PC-15397)
+# Computation and Revision Log (PC-15397)
 
-- **Source data archived losslessly:** `problem.json`, `solve.cpp`, and `results_0.json`–`results_3.json` compressed deterministically (`mtime=0`) into `data/*.gz` with round-trip byte-identity verified and SHA-256 digests recorded in `data/manifest.json`.
-- **Excluded files:** No cluster submission scripts, compiled binaries, or runtime logs were copied into this repository.
-- **Mathematical audit:**
-  - Verified exact equivalence of `blackbody()` in `data/solve.cpp.gz` to the Bose–Einstein tail series; truncation at `n ≤ 60` matches `n = 500` to `0.000e+00` relative error at the worst-case `x_min = 1.232709`.
-  - Verified exact Salpeter `[3, 100] M_sun` mean cluster mass (`165,051.73 M_sun`) vs. empirical mean across 2,048 replicas (`164,996.12 ± 30.82 M_sun`, `z = -1.804`).
-  - Verified zero violations of non-negativity, subset ordering (`0 ≤ Q_strip ≤ Q_tot`), and threshold monotonicity (`Q_HI ≥ Q_HeI ≥ Q_HeII`) across all 2,048 replicas.
-  - Confirmed scope framing: strictly a synthetic sensitivity study, not a calibrated astrophysical prediction.
-- **Citation verification:** All six literature references in `candidate.json`, `README.md`, and `proof.md` were checked against live web sources:
-  - `arXiv:1908.06102` (Götberg et al. 2019, A&A 629, A134) — verified.
-  - `doi:10.1007/s11214-026-01310-w` (Subramaniam et al. 2026, Space Science Reviews) — verified.
-  - `arXiv:2307.00061` (Drout et al. 2023, Science) — verified.
-  - `arXiv:2307.00074` (Götberg et al. 2023) — verified.
-  - `doi:10.1051/0004-6361/202449665` (Ramachandran et al. 2024, A&A 692, A90) — verified.
-  - `arXiv:2412.05356` (Götberg et al. 2024) — verified.
-- **Reproducibility:** `verify.sh` (pure Python 3 stdlib) run twice consecutively with byte-identical output stored in `check_output.txt`. Fail-closed tamper checks executed and reverted cleanly.
+## Revision 1 (2026-12-24 — addressing `#6199` intake review)
+
+1. Downloaded and parsed primary arXiv LaTeX sources (no secondary transcriptions):
+   - Götberg et al. (2018), A&A 615, A78 (`arXiv:1802.03018`): `table_param_002.tex` (`Z = 0.002`, 23 models) and `table_param.tex` (`Z = 0.014`, 23 models).
+   - Götberg et al. (2019), A&A 629, A134 (`arXiv:1908.06102`): Table 4 (`Table_parameters_Z0.002.tex`, 14 co-eval epochs) and Table 1 (`Table_parameters_Z0.014.tex`, 14 co-eval epochs), plus population-synthesis setup in Sec. 2.2.
+   - Hurley, Pols & Tout (2000), MNRAS 315, 543 (`astro-ph/0001295`): verified `a_1..a_10` and Eqs. (4)–(6), Eq. (79) directly from `mnpap2.tex`.
+   - Götberg et al. (2024), `arXiv:2412.05356`: `M_strip,drop = 8.6 M_sun` at `Z = 0.002` and Table 1 continuous SF counts.
+2. Implemented pure-stdlib `data_z002/solve_z002.py`, generated `data_z002/z002_results.json` and `data_z002/manifest.json`.
+   - Achieved `0.069` (H I), `0.083` (He I), and `0.190` (He II) dex RMS residuals vs. Götberg et al. (2019) Table 4 across `11–500 Myr` with zero parameter tuning.
+   - Quantified non-LTE vs. blackbody bias (`-0.87` to `-5.14 dex` in He II), `p_CE`/`t_He` uncertainty envelopes, `Z = 0.002` vs. `Z = 0.014` late-expansion stripping shift, and the `2.86×` Salpeter `[3, 100]` to Kroupa `[0.1, 100]` mass-normalization correction.
+3. Retained legacy `data/` archive intact (all 6 SHA-256 digests and 2,048 replicas still verified by `verify.py`).
+4. Extended `verify.py` to independently re-run `solve_z002` and check all digests, invariants, and Table 4 residual bounds.

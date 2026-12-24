@@ -1,0 +1,512 @@
+{
+  "source": "Gotberg et al. (2019), A&A 629, A134, arXiv:1908.06102 (Table 4 = Table_parameters_Z0.002.tex; Table 1 = Table_parameters_Z0.014.tex; co-eval 1e6 Msun)",
+  "cluster_mass_Msun": 1000000.0,
+  "Z_0.002_Table4": [
+    {
+      "t_Myr": 2.0,
+      "logQ0_HI": {
+        "total": 52.7,
+        "stripped": null,
+        "single_sb99": 52.7
+      },
+      "logQ1_HeI": {
+        "total": 52.2,
+        "stripped": null,
+        "single_sb99": 52.2
+      },
+      "logQ2_HeII": {
+        "total": 48.9,
+        "stripped": null,
+        "single_sb99": 48.9
+      }
+    },
+    {
+      "t_Myr": 3.0,
+      "logQ0_HI": {
+        "total": 52.6,
+        "stripped": null,
+        "single_sb99": 52.6
+      },
+      "logQ1_HeI": {
+        "total": 51.9,
+        "stripped": null,
+        "single_sb99": 51.9
+      },
+      "logQ2_HeII": {
+        "total": 47.6,
+        "stripped": null,
+        "single_sb99": 47.6
+      }
+    },
+    {
+      "t_Myr": 5.0,
+      "logQ0_HI": {
+        "total": 52.0,
+        "stripped": null,
+        "single_sb99": 52.0
+      },
+      "logQ1_HeI": {
+        "total": 50.9,
+        "stripped": null,
+        "single_sb99": 50.9
+      },
+      "logQ2_HeII": {
+        "total": 45.1,
+        "stripped": null,
+        "single_sb99": 45.1
+      }
+    },
+    {
+      "t_Myr": 7.0,
+      "logQ0_HI": {
+        "total": 51.4,
+        "stripped": null,
+        "single_sb99": 51.4
+      },
+      "logQ1_HeI": {
+        "total": 49.5,
+        "stripped": null,
+        "single_sb99": 49.5
+      },
+      "logQ2_HeII": {
+        "total": 39.8,
+        "stripped": null,
+        "single_sb99": 39.8
+      }
+    },
+    {
+      "t_Myr": 11.0,
+      "logQ0_HI": {
+        "total": 51.0,
+        "stripped": 50.9,
+        "single_sb99": 50.3
+      },
+      "logQ1_HeI": {
+        "total": 50.7,
+        "stripped": 50.7,
+        "single_sb99": 47.4
+      },
+      "logQ2_HeII": {
+        "total": 48.6,
+        "stripped": 48.6,
+        "single_sb99": 37.1
+      }
+    },
+    {
+      "t_Myr": 20.0,
+      "logQ0_HI": {
+        "total": 50.5,
+        "stripped": 50.4,
+        "single_sb99": 49.1
+      },
+      "logQ1_HeI": {
+        "total": 50.2,
+        "stripped": 50.2,
+        "single_sb99": 45.2
+      },
+      "logQ2_HeII": {
+        "total": 47.2,
+        "stripped": 47.2,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 30.0,
+      "logQ0_HI": {
+        "total": 50.1,
+        "stripped": 50.1,
+        "single_sb99": 48.5
+      },
+      "logQ1_HeI": {
+        "total": 49.8,
+        "stripped": 49.8,
+        "single_sb99": 43.8
+      },
+      "logQ2_HeII": {
+        "total": 46.5,
+        "stripped": 46.5,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 50.0,
+      "logQ0_HI": {
+        "total": 49.7,
+        "stripped": 49.7,
+        "single_sb99": 47.7
+      },
+      "logQ1_HeI": {
+        "total": 49.3,
+        "stripped": 49.3,
+        "single_sb99": 41.8
+      },
+      "logQ2_HeII": {
+        "total": 45.2,
+        "stripped": 45.2,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 100.0,
+      "logQ0_HI": {
+        "total": 49.1,
+        "stripped": 49.1,
+        "single_sb99": 46.5
+      },
+      "logQ1_HeI": {
+        "total": 48.5,
+        "stripped": 48.5,
+        "single_sb99": 40.1
+      },
+      "logQ2_HeII": {
+        "total": 43.2,
+        "stripped": 43.2,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 200.0,
+      "logQ0_HI": {
+        "total": 48.3,
+        "stripped": 48.3,
+        "single_sb99": 44.9
+      },
+      "logQ1_HeI": {
+        "total": 47.2,
+        "stripped": 47.2,
+        "single_sb99": 38.4
+      },
+      "logQ2_HeII": {
+        "total": 41.4,
+        "stripped": 41.4,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 300.0,
+      "logQ0_HI": {
+        "total": 47.6,
+        "stripped": 47.6,
+        "single_sb99": 43.9
+      },
+      "logQ1_HeI": {
+        "total": 46.8,
+        "stripped": 46.8,
+        "single_sb99": 36.4
+      },
+      "logQ2_HeII": {
+        "total": 41.7,
+        "stripped": 41.7,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 500.0,
+      "logQ0_HI": {
+        "total": 46.2,
+        "stripped": 46.2,
+        "single_sb99": 42.9
+      },
+      "logQ1_HeI": {
+        "total": 44.6,
+        "stripped": 44.6,
+        "single_sb99": null
+      },
+      "logQ2_HeII": {
+        "total": 39.7,
+        "stripped": 39.7,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 800.0,
+      "logQ0_HI": {
+        "total": 45.0,
+        "stripped": 45.0,
+        "single_sb99": 41.5
+      },
+      "logQ1_HeI": {
+        "total": 42.2,
+        "stripped": 42.2,
+        "single_sb99": null
+      },
+      "logQ2_HeII": {
+        "total": 36.1,
+        "stripped": 36.1,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 1000.0,
+      "logQ0_HI": {
+        "total": 44.3,
+        "stripped": 44.3,
+        "single_sb99": 40.8
+      },
+      "logQ1_HeI": {
+        "total": 41.2,
+        "stripped": 41.2,
+        "single_sb99": null
+      },
+      "logQ2_HeII": {
+        "total": 34.2,
+        "stripped": 34.2,
+        "single_sb99": null
+      }
+    }
+  ],
+  "Z_0.014_Table1": [
+    {
+      "t_Myr": 2.0,
+      "logQ0_HI": {
+        "total": 52.6,
+        "stripped": null,
+        "single_sb99": 52.6
+      },
+      "logQ1_HeI": {
+        "total": 51.7,
+        "stripped": null,
+        "single_sb99": 51.7
+      },
+      "logQ2_HeII": {
+        "total": 47.3,
+        "stripped": null,
+        "single_sb99": 47.3
+      }
+    },
+    {
+      "t_Myr": 3.0,
+      "logQ0_HI": {
+        "total": 52.3,
+        "stripped": null,
+        "single_sb99": 52.3
+      },
+      "logQ1_HeI": {
+        "total": 51.4,
+        "stripped": null,
+        "single_sb99": 51.4
+      },
+      "logQ2_HeII": {
+        "total": 41.7,
+        "stripped": null,
+        "single_sb99": 41.7
+      }
+    },
+    {
+      "t_Myr": 5.0,
+      "logQ0_HI": {
+        "total": 51.7,
+        "stripped": null,
+        "single_sb99": 51.7
+      },
+      "logQ1_HeI": {
+        "total": 50.3,
+        "stripped": null,
+        "single_sb99": 50.3
+      },
+      "logQ2_HeII": {
+        "total": 39.9,
+        "stripped": null,
+        "single_sb99": 39.9
+      }
+    },
+    {
+      "t_Myr": 7.0,
+      "logQ0_HI": {
+        "total": 50.8,
+        "stripped": null,
+        "single_sb99": 50.8
+      },
+      "logQ1_HeI": {
+        "total": 48.0,
+        "stripped": null,
+        "single_sb99": 48.0
+      },
+      "logQ2_HeII": {
+        "total": 37.5,
+        "stripped": null,
+        "single_sb99": 37.5
+      }
+    },
+    {
+      "t_Myr": 11.0,
+      "logQ0_HI": {
+        "total": 50.9,
+        "stripped": 50.9,
+        "single_sb99": 49.8
+      },
+      "logQ1_HeI": {
+        "total": 50.7,
+        "stripped": 50.7,
+        "single_sb99": 46.0
+      },
+      "logQ2_HeII": {
+        "total": 48.7,
+        "stripped": 48.7,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 20.0,
+      "logQ0_HI": {
+        "total": 50.3,
+        "stripped": 50.3,
+        "single_sb99": 48.6
+      },
+      "logQ1_HeI": {
+        "total": 50.1,
+        "stripped": 50.1,
+        "single_sb99": 43.4
+      },
+      "logQ2_HeII": {
+        "total": 47.7,
+        "stripped": 47.7,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 30.0,
+      "logQ0_HI": {
+        "total": 50.0,
+        "stripped": 49.9,
+        "single_sb99": 47.9
+      },
+      "logQ1_HeI": {
+        "total": 49.6,
+        "stripped": 49.6,
+        "single_sb99": 41.5
+      },
+      "logQ2_HeII": {
+        "total": 46.7,
+        "stripped": 46.7,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 50.0,
+      "logQ0_HI": {
+        "total": 49.5,
+        "stripped": 49.5,
+        "single_sb99": 46.7
+      },
+      "logQ1_HeI": {
+        "total": 49.1,
+        "stripped": 49.1,
+        "single_sb99": 39.8
+      },
+      "logQ2_HeII": {
+        "total": 45.5,
+        "stripped": 45.5,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 100.0,
+      "logQ0_HI": {
+        "total": 48.9,
+        "stripped": 48.9,
+        "single_sb99": 44.9
+      },
+      "logQ1_HeI": {
+        "total": 48.3,
+        "stripped": 48.3,
+        "single_sb99": 37.7
+      },
+      "logQ2_HeII": {
+        "total": 43.2,
+        "stripped": 43.2,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 200.0,
+      "logQ0_HI": {
+        "total": 48.2,
+        "stripped": 48.2,
+        "single_sb99": 42.8
+      },
+      "logQ1_HeI": {
+        "total": 46.9,
+        "stripped": 46.9,
+        "single_sb99": null
+      },
+      "logQ2_HeII": {
+        "total": 40.3,
+        "stripped": 40.3,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 300.0,
+      "logQ0_HI": {
+        "total": 47.4,
+        "stripped": 47.4,
+        "single_sb99": 41.5
+      },
+      "logQ1_HeI": {
+        "total": 46.1,
+        "stripped": 46.1,
+        "single_sb99": null
+      },
+      "logQ2_HeII": {
+        "total": 40.7,
+        "stripped": 40.7,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 500.0,
+      "logQ0_HI": {
+        "total": 45.9,
+        "stripped": 45.9,
+        "single_sb99": 39.6
+      },
+      "logQ1_HeI": {
+        "total": 43.4,
+        "stripped": 43.4,
+        "single_sb99": null
+      },
+      "logQ2_HeII": {
+        "total": 37.6,
+        "stripped": 37.6,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 800.0,
+      "logQ0_HI": {
+        "total": 44.7,
+        "stripped": 44.7,
+        "single_sb99": 36.7
+      },
+      "logQ1_HeI": {
+        "total": 41.6,
+        "stripped": 41.6,
+        "single_sb99": null
+      },
+      "logQ2_HeII": {
+        "total": 34.5,
+        "stripped": 34.5,
+        "single_sb99": null
+      }
+    },
+    {
+      "t_Myr": 1000.0,
+      "logQ0_HI": {
+        "total": 44.2,
+        "stripped": 44.2,
+        "single_sb99": 35.7
+      },
+      "logQ1_HeI": {
+        "total": 40.8,
+        "stripped": 40.8,
+        "single_sb99": null
+      },
+      "logQ2_HeII": {
+        "total": 33.8,
+        "stripped": 33.8,
+        "single_sb99": null
+      }
+    }
+  ]
+}

@@ -1,160 +1,121 @@
-# Mathematical Specification, Derivations, and Verification Notes (PC-15397)
+# PC-015397: Metallicity-Dependent (`Z = 0.002`) Binary-Stripped-Star Ionizing Photon Budget and Benchmark Against Götberg et al. (2019) Table 4
 
 ## 1. Scope of Claim
 
-This document formalizes the synthetic Monte Carlo population-synthesis toy model implemented in `data/solve.cpp.gz` (`cluster()` and `blackbody()`) and verifies every mathematical identity, numerical approximation, and empirical invariant recorded in `data/results_0.json.gz`–`results_3.json.gz`.
+This revision upgrades our earlier synthetic blackbody sensitivity study (`data/solve.cpp.gz`, retained unchanged as a legacy baseline) by adding a **metallicity-dependent (`Z = 0.002` and `Z = 0.014` comparison) binary-population model** (`data_z002/solve_z002.py`) coupled directly to:
 
-**What is established:**
-- Exact closed-form series representation and machine-precision convergence of the blackbody ionizing photon rate above H I (13.6 eV), He I (24.6 eV), and He II (54.4 eV).
-- Exact analytic Salpeter `[3, 100] M_sun` cluster mass expectation and variance, verified against 2,048 independent Monte Carlo replicas (`40,960,000` stellar draws).
-- Exact parametric dependence and age-transition behavior of the stripped-star ionizing photon share within the stated synthetic model.
-- Zero violations of non-negativity, subset ordering, and threshold monotonicity across all 2,048 replicas.
+1. **Published non-LTE CMFGEN stripped-star grids** at $Z = 0.002$ and $Z = 0.014$ (`23` models each, $X_{\mathrm{He,c}} = 0.5$) from Götberg et al. (2018, A&A 615, A78, [arXiv:1802.03018](https://arxiv.org/abs/1802.03018), `table_param_002.tex` and `table_param.tex`).
+2. **Population-synthesis IMF, binary fraction, period, and stability laws** following Götberg et al. (2019, A&A 629, A134, [arXiv:1908.06102](https://arxiv.org/abs/1908.06102), Sec. 2.2): Kroupa (2001) IMF on $[0.1, 100]\,M_\odot$ normalized to $10^6\,M_\odot$, Moe & Di Stefano (2017) binary fraction $f_{\mathrm{bin}}(M_1) = \mathrm{clip}(0.09 + 0.63\log_{10}(M_1/M_\odot), 0, 1)$, flat $q \in [0.1, 1]$, Sana et al. (2012) period law for $M_1 \ge 15\,M_\odot$ and Öpik flat-in-$\log_{10} P$ below $15\,M_\odot$ on $[P_{\min}(M_1,q), 10^{3.7}\,\mathrm{d}]$ with Eggleton (1983) ZAMS Roche-lobe contact, and $q_{\mathrm{crit,MS}} = 0.65$, $q_{\mathrm{crit,HG}} = 0.40$ (fiducial common-envelope survival $p_{\mathrm{CE}} = 0.35$, varied across $[0.15, 0.55]$).
+3. **Metallicity-dependent stellar lifetimes** from Hurley, Pols & Tout (2000, MNRAS 315, 543, [astro-ph/0001295](https://arxiv.org/abs/astro-ph/0001295), Eqs. 4–6 and Eq. 79; verified directly from `mnpap2.tex`).
+4. **Metallicity-dependent late-expansion stripping cutoff** from Götberg et al. (2024, [arXiv:2412.05356](https://arxiv.org/abs/2412.05356)): $M_{\mathrm{strip,drop}} = 8.6^{+1.9}_{-1.5}\,M_\odot$ at $Z = 0.002$ (no drop at $Z = 0.014$), reducing high-mass Case B stripping by `23–40%` for $M_{\mathrm{init}} = 16\text{–}40\,M_\odot$ relative to $Z = 0.014$.
 
-**What is NOT claimed:**
-- This work does **not** establish calibrated astrophysical ionizing photon rates for real metal-poor star clusters. It omits non-LTE model atmospheres (such as CMFGEN/PoWR), metallicity-dependent evolutionary tracks and "helium-star desert" effects (e.g., Götberg et al. 2024, [arXiv:2412.05356](https://arxiv.org/abs/2412.05356)), explicit binary mass-transfer histories, accretor rejuvenation, and stellar wind opacities.
+All results remain **partial** (open-source analytical/tabular synthesis rather than full self-consistent binary stellar evolution + radiative transfer + accretor rejuvenation), and we state explicitly both what reproduces Götberg et al. (2019) Table 4 and what our analysis adds beyond it.
 
 ---
 
-## 2. Exact Blackbody Ionizing Photon Rate Series
+## 2. Verification of Metallicity-Dependent Lifetimes and Stripping Fractions
 
-For a blackbody of bolometric luminosity $L$ and effective temperature $T$, the number of photons emitted per second with energy $E > E_0$ is
+### 2.1 Hurley, Pols & Tout (2000) Lifetimes vs. Götberg et al. (2019) Table 7
 
-$$Q(E > E_0) = \frac{L}{k_B T}\,\frac{\int_x^\infty \frac{u^2}{e^u - 1}\,du}{\int_0^\infty \frac{u^3}{e^u - 1}\,du}, \qquad x = \frac{E_0}{k_B T}.$$
+| $M_{\mathrm{init}}$ [$M_\odot$] | $t_{\mathrm{MS}}$ (HPT2000, $Z=0.014$) [Myr] | $t_{\mathrm{MS}}$ (HPT2000, $Z=0.002$) [Myr] | $t_{\mathrm{MS}}$ (G19 Table 7) [Myr] | $t_{\mathrm{HeMS}}$ (HPT2000 Eq. 79) [Myr] | $t_{\mathrm{He}}$ (G19 Table 7 est.) [Myr] |
+|---:|---:|---:|---:|---:|---:|
+| 8.15 | 36.47 | 36.87 | ~37.0 | 3.938 | ~3.00 |
+| 12.17 | 18.00 | 19.24 | ~18.7 | 1.586 | ~1.25 |
+| 18.17 | 10.19 | 11.18 | ~10.6 | 0.873 | ~0.625 |
 
-Using the exact Bose–Einstein integral
+(The `~25–30%` longer `t_HeMS` relative to G19's `X_He,c = 0.9 → 0.1` window reflects pure-He vs. thin-H-envelope stars and minor wind mass loss.)
 
-$$\int_0^\infty \frac{u^3}{e^u - 1}\,du = \Gamma(4)\zeta(4) = \frac{\pi^4}{15}$$
+### 2.2 Metallicity-Dependent Stripping Probability $f_{\mathrm{strip}}(M_{\mathrm{init}}, Z)$ (`p_CE = 0.35`)
 
-and expanding the denominator as a convergent geometric series for $u > 0$,
+| $M_{\mathrm{init}}$ [$M_\odot$] | $f_{\mathrm{strip}}(Z=0.002)$ | $f_{\mathrm{strip}}(Z=0.014)$ | Ratio `0.002 / 0.014` |
+|---:|---:|---:|---:|
+| 3.0 | 0.1351 | 0.1306 | 1.034 |
+| 5.0 | 0.2149 | 0.2096 | 1.025 |
+| 8.0 | 0.3044 | 0.2988 | 1.019 |
+| 12.0 | 0.3940 | 0.3892 | 1.012 |
+| 16.0 | 0.3582 | 0.4678 | 0.766 |
+| 18.0 | 0.3661 | 0.4954 | 0.739 |
+| 25.0 | 0.3866 | 0.5769 | 0.670 |
+| 40.0 | 0.3752 | 0.6291 | 0.596 |
 
-$$\frac{1}{e^u - 1} = \sum_{n=1}^\infty e^{-n u},$$
+### 2.3 Continuous Star Formation Cross-Check vs. Götberg et al. (2024) Table 1 (`1 M_sun yr^-1`)
 
-monotone convergence justifies term-by-term integration over $[x, \infty)$:
+| $M_{\mathrm{strip}}$ bin [$M_\odot$] | Our $Z=0.002$ model | G24 Table 1 ($Z=0.002$) | Our $Z=0.014$ model | G24 Table 1 ($Z=0.014$) |
+|---:|---:|---:|---:|---:|
+| `1.0–1.4` | 19,703.6 | 17,168 ± 140 | 18,426.7 | 14,733 ± 133 |
+| `1.4–2.6` | 11,670.6 | 10,655 ± 104 | 10,241.3 | 9,044 ± 87 |
+| `2.6–5.0` | 2,856.8 | 2,913 ± 61 | 2,565.6 | 2,579 ± 46 |
+| `5.0–10.0` | 785.4\* | 1,067 ± 30 | 693.3\* | 912 ± 30 |
 
-$$\int_x^\infty u^2 e^{-n u}\,du = \frac{e^{-n x}}{n}\left(x^2 + \frac{2x}{n} + \frac{2}{n^2}\right).$$
-
-Hence,
-
-$$Q(E > E_0) = \frac{L}{k_B T}\,\frac{15}{\pi^4}\sum_{n=1}^\infty \frac{e^{-n x}}{n}\left(x^2 + \frac{2x}{n} + \frac{2}{n^2}\right).$$
-
-In CGS units, `blackbody()` uses `L_sun = 3.828e33 erg s⁻¹`, `k_B = 1.380649e-16 erg K⁻¹`, and `k_B = 8.617333e-5 eV K⁻¹`, truncating at `n ≤ 60` or `v_n < 1e-12 · sum`.
-
-### Truncation Error Bound
-
-The largest possible stripped-star temperature in the simulation is
-
-$$T_{\max,\mathrm{strip}} = 110{,}000 \times \left(\frac{100}{15}\right)^{0.08} \approx 128{,}028.1\;\mathrm{K},$$
-
-corresponding to the smallest dimensionless threshold (at H I, `E_0 = 13.6 eV`):
-
-$$x_{\min,\mathrm{strip}} = \frac{13.6}{8.617333\times 10^{-5} \cdot 128{,}028.1} \approx 1.232709.$$
-
-Because the terms decrease faster than $e^{-n x_{\min}}$, comparing the truncated sum at `n = 60` against `n = 500` gives a relative error of `0.000e+00` in IEEE-754 double precision (`exp(-60 × 1.232709) ≈ 7.7 × 10⁻³³`). For the main-sequence population capped at `T_MS ≤ 50,000 K`, `x ≥ 3.156429` and `exp(-60 x) ≈ 5.6 × 10⁻⁸³`.
-
----
-
-## 3. Synthetic Population Model
-
-Each shard `sh ∈ {0, 1, 2, 3}` fixes the stripping probability
-
-$$p_{\mathrm{sh}} = 0.10 + 0.15\,\mathrm{sh} \in \{0.10, 0.25, 0.40, 0.55\}.$$
-
-Each shard runs `512` independent replicas indexed by `idx ∈ {0, …, 511}` with deterministic 64-bit Mersenne Twister (`std::mt19937_64`) seed
-
-$$\mathrm{seed} = 15397 \times 10^9 + \mathrm{sh} \times 10^6 + \mathrm{idx}.$$
-
-For each replica:
-1. **Cluster parameters:**
-   - Cluster age: $t = 3 + (\mathrm{idx} \bmod 40) \in \{3, 4, \dots, 42\}\;\mathrm{Myr}$.
-   - Stripped-star reference temperature: $T_0 \sim \mathrm{Uniform}(60{,}000,\; 110{,}000)\;\mathrm{K}$.
-   - Hot-phase duration fraction: $\delta \sim \mathrm{Uniform}(0.05,\; 0.25)$.
-2. **Stellar sampling (`N = 20,000` stars per replica):**
-   - Inverse-transform Salpeter IMF on $[M_{\min}, M_{\max}] = [3, 100]\,M_\odot$ with slope $\alpha = 2.35$ ($dN/dM \propto M^{-2.35}$):
-     $$M = \left[M_{\min}^{-1.35} + U\,(M_{\max}^{-1.35} - M_{\min}^{-1.35})\right]^{-1/1.35}, \qquad U \sim \mathrm{Uniform}(0,1).$$
-   - Synthetic main-sequence lifetime:
-     $$t_{\mathrm{MS}}(M) = 2.5 + 25\left(\frac{10\,M_\odot}{M}\right)^{1.8}\;\mathrm{Myr}.$$
-   - Evolutionary state at cluster age $t$:
-     - If $t \le t_{\mathrm{MS}}(M)$: main-sequence star with
-       $$T_{\mathrm{MS}} = \min\!\left(50{,}000,\; 19{,}000\left(\frac{M}{8\,M_\odot}\right)^{0.45}\right)\;\mathrm{K}, \qquad L_{\mathrm{MS}} = 10^4\left(\frac{M}{10\,M_\odot}\right)^{2.1}\,L_\odot.$$
-     - If $t > t_{\mathrm{MS}}(M)$: with probability $p_{\mathrm{sh}}$ **and** if $t \le t_{\mathrm{MS}}(M)(1+\delta)$, the star is an active stripped helium star with
-       $$T_{\mathrm{strip}} = T_0\left(\frac{M}{15\,M_\odot}\right)^{0.08}\;\mathrm{K}, \qquad L_{\mathrm{strip}} = 0.35 \times 10^4\left(\frac{M}{10\,M_\odot}\right)^{2.1}\,L_\odot.$$
-     - Otherwise, the star has evolved past its ionizing phase and contributes zero photons.
+\*The `G18` grid covers $M_{\mathrm{init}} \in [2.0, 18.17]\,M_\odot$ ($M_{\mathrm{strip}} \le 7.23\,M_\odot$ at $Z = 0.002$; extended log-linearly to $20.0\,M_\odot$), omitting `M_strip` between `~8` and `10 M_sun`.
 
 ---
 
-## 4. Exact Salpeter Moments and Turnoff Mass
+## 3. Quantitative Normalized-per-`M_sun` Comparison Against Götberg et al. (2019) Table 4 (`Z = 0.002`)
 
-For $dN/dM \propto M^{-\alpha}$ on $[M_1, M_2] = [3, 100]\,M_\odot$ with $\alpha = 2.35$, the $k$-th raw moment is
+Table 4 of Götberg et al. (2019) (`Table_parameters_Z0.002.tex`) reports $\log_{10} Q$ for a **$10^6\,M_\odot$ co-eval burst** at $Z = 0.002$ as `total {stripped} (SB99 single)`. We normalize every entry to **$1\,M_\odot$ total cluster mass** (`s⁻¹ M_sun⁻¹`) and compute exact reference shares $f_{\mathrm{ref}} = 10^{\log Q_{\mathrm{strip}}} / (10^{\log Q_{\mathrm{strip}}} + 10^{\log Q_{\mathrm{SB99}}})$ to avoid `0.1`-dex rounding jumps in the printed `total` column.
 
-$$\mathbb{E}[M^k] = \frac{\frac{M_2^{k+1-\alpha} - M_1^{k+1-\alpha}}{k+1-\alpha}}{\frac{M_2^{1-\alpha} - M_1^{1-\alpha}}{1-\alpha}}.$$
+| Age [Myr] | $N_{\mathrm{strip}}$ (per $10^6 M_\odot$) | $Q_{\mathrm{strip,HI}}/M$ mod / ref [s⁻¹ M_sun⁻¹] | $\Delta_{\mathrm{HI}}$ [dex] | $f_{\mathrm{HI}}$ mod / ref | $Q_{\mathrm{strip,HeI}}/M$ mod / ref [s⁻¹ M_sun⁻¹] | $\Delta_{\mathrm{HeI}}$ [dex] | $Q_{\mathrm{strip,HeII}}/M$ mod / ref [s⁻¹ M_sun⁻¹] | $\Delta_{\mathrm{HeII}}$ [dex] | He II `NLTE − BB` [dex] |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2–7 | 0.0 | `0 / 0` | — | `0.000 / 0.000` | `0 / 0` | — | `0 / 0` | — | — |
+| 11 | 94.6 | `6.61e44 / 7.94e44` | `−0.080` | `0.768 / 0.799` | `4.17e44 / 5.01e44` | `−0.080` | `3.60e42 / 3.98e42` | `−0.043` | `−0.874` |
+| 20 | 130.6 | `2.57e44 / 2.51e44` | `+0.010` | `0.953 / 0.952` | `1.29e44 / 1.58e44` | `−0.090` | `1.28e41 / 1.58e41` | `−0.092` | `−1.264` |
+| 30 | 148.8 | `1.03e44 / 1.26e44` | `−0.085` | `0.970 / 0.976` | `4.54e43 / 6.31e43` | `−0.143` | `1.99e40 / 3.16e40` | `−0.201` | `−1.365` |
+| 50 | 185.9 | `3.82e43 / 5.01e43` | `−0.118` | `0.987 / 0.990` | `1.52e43 / 2.00e43` | `−0.118` | `1.16e39 / 1.58e39` | `−0.134` | `−1.703` |
+| 100 | 263.3 | `1.11e43 / 1.26e43` | `−0.055` | `0.997 / 0.998` | `2.87e42 / 3.16e42` | `−0.041` | `1.05e37 / 1.58e37` | `−0.179` | `−2.575` |
+| 200 | 356.7 | `1.89e42 / 2.00e42` | `−0.024` | `1.000 / 1.000` | `1.40e41 / 1.58e41` | `−0.053` | `5.41e35 / 2.51e35` | `+0.333` | `−2.550` |
+| 300 | 424.1 | `4.24e41 / 3.98e41` | `+0.028` | `1.000 / 1.000` | `6.52e40 / 6.31e40` | `+0.014` | `5.89e35 / 5.01e35` | `+0.070` | `−1.605` |
+| 500 | 554.8 | `1.91e40 / 1.58e40` | `+0.080` | `1.000 / 1.000` | `4.33e38 / 3.98e38` | `+0.036` | `9.36e33 / 5.01e33` | `+0.271` | `−2.051` |
+| 800 | 726.9 | `1.45e39 / 1.00e39` | `+0.162` | `1.000 / 1.000` | `2.81e36 / 1.58e36` | `+0.249` | `3.07e30 / 1.26e30` | `+0.387` | `−4.121` |
+| 1000 | 388.7 | `4.44e38 / 2.00e38` | `+0.347` | `1.000 / 1.000` | `3.61e35 / 1.58e35` | `+0.358` | `4.85e28 / 1.58e28` | `+0.485` | `−5.141` |
 
-Evaluating analytically:
-- $\mathbb{E}[M] = 8.252587\,M_\odot$
-- $\mathrm{SD}[M] = 9.862586\,M_\odot$
-- For $N = 20{,}000$ stars: $\mathbb{E}[M_{\mathrm{cluster}}] = 165{,}051.73\,M_\odot$, $\mathrm{SD}[M_{\mathrm{cluster}}] = 1{,}394.78\,M_\odot$.
-- For `2,048` independent replicas: $\mathrm{SEM} = 30.82\,M_\odot$.
+Across all `8` overlapping post-turnoff epochs (`11–500 Myr`), our zero-tuning first-principles model reproduces Götberg et al. (2019) Table 4 with:
+- **H I RMS residual = `0.069 dex`** (max `0.118 dex`)
+- **He I RMS residual = `0.083 dex`** (max `0.143 dex`)
+- **He II RMS residual = `0.190 dex`** (max `0.333 dex`, occurring at `200 Myr` where `X_He,c = 0.5` interpolation spans the sharp `He II` opacity step near $M_{\mathrm{init}} \approx 4\,M_\odot$).
 
-Observed across all 2,048 replicas:
-- Mean cluster mass = `164,996.12 M_sun` (SD = `1,409.73 M_sun`), corresponding to $z = -1.804$ relative to the exact analytic mean—fully consistent with unbiased sampling.
-
-Inverting $t = t_{\mathrm{MS}}(M_{\mathrm{to}})$ gives the main-sequence turnoff mass:
-
-$$M_{\mathrm{to}}(t) = 10\,M_\odot \left(\frac{25}{t - 2.5}\right)^{1/1.8}.$$
-
-Representative values explain the rapid age transition of the He I and He II shares:
-
-| Age `t` [Myr] | `M_to` [`M_sun`] | `T_MS(M_to)` [K] |
-| :---: | :---: | :---: |
-| 3 | 87.876 | 50,000.0 (cap) |
-| 5 | 35.938 | 37,356.2 |
-| 10 | 19.520 | 28,384.6 |
-| 20 | 12.191 | 22,966.2 |
-| 30 | 9.484 | 20,512.3 |
-| 42 | 7.756 | 18,736.9 |
-
-As $T_{\mathrm{MS}}(M_{\mathrm{to}})$ drops below ~30 kK after 10 Myr, the main-sequence blackbody tail above 24.6 eV (`x > 9.5`) and especially 54.4 eV (`x > 21`) collapses exponentially, driving the stripped-star share toward unity even at `p = 0.10`.
+For **solar metallicity (`Z = 0.014`)** benchmarked against Götberg et al. (2019) **Table 1** (`11–500 Myr`), H I agrees within `−0.074` to `+0.035 dex` at every epoch, while He I lies within `−0.201` to `+0.223 dex` and He II within `−0.462` to `+0.237 dex`.
 
 ---
 
-## 5. Exact Invariants and Statistical Summary
+## 4. What This Analysis Adds Beyond Götberg et al. (2019) Table 4
 
-Every replica in `data/results_0.json.gz`–`results_3.json.gz` satisfies:
-- Non-negativity: `Q_tot,j ≥ 0`, `Q_strip,j ≥ 0` for `j ∈ {0, 1, 2}` (`0` violations).
-- Subset ordering: `Q_strip,j ≤ Q_tot,j` (`0` violations).
-- Threshold monotonicity: `Q_tot,0 ≥ Q_tot,1 ≥ Q_tot,2` and `Q_strip,0 ≥ Q_strip,1 ≥ Q_strip,2` (`0` violations).
-- Seed uniqueness and exact deterministic mapping (`2,048` unique seeds).
-- Exact parameter bounds for `age_Myr`, `probability`, `temperature`, and `duration_fraction`.
+1. **Exact non-LTE vs. blackbody bias spectrum:** By evaluating Planck photon rates at the exact same $(L, T_{\mathrm{eff}})$ as the G18 CMFGEN models, we prove directly that blackbody approximations overpredict stripped-star **He II (`>54.4 eV`)** emission by **`0.87 dex` (`7.5×`) at `11 Myr`, `1.26 dex` (`18.4×`) at `20 Myr`, `2.58 dex` (`376×`) at `100 Myr`, and `>4 dex` at `≥800 Myr`** (explaining the main bias of our legacy toy model).
+2. **Uncertainty envelope for binary-physics parameters:** Götberg et al. (2019) Table 4 reports a single fiducial curve with no error bars. Sweeping $p_{\mathrm{CE}} \in [0.15, 0.55]$ and $t_{\mathrm{He}}$ scale $\in [0.80, 1.20]$ yields explicit envelopes bracketing Table 4 at almost every epoch (e.g., at `20 Myr`: $\log_{10} Q_{\mathrm{HI}} \in [50.258, 50.521]$, $\log_{10} Q_{\mathrm{HeII}} \in [46.950, 47.223]$; at `100 Myr`: $\log_{10} Q_{\mathrm{HI}} \in [48.911, 49.162]$, $\log_{10} Q_{\mathrm{HeII}} \in [42.860, 43.164]$; full table in `data_z002/z002_results.json`).
+3. **Explicit `Z = 0.002` vs. `Z = 0.014` late-expansion stripping decomposition:** Integrates Götberg et al. (2024)'s low-$Z$ drop at $M_{\mathrm{strip}} = 8.6\,M_\odot$ directly into $f_{\mathrm{strip}}(M_1, Z)$, showing the `23–40%` reduction in high-mass stripping (`16–40 M_sun`) coexisting with `3.2×` stronger `He II` per star at $M_{\mathrm{init}} \approx 14.9\,M_\odot$ due to reduced wind/metal opacity.
+4. **Mass-normalization audit of the legacy Salpeter `[3, 100]` baseline:** Only **`35.02%`** of a Kroupa `[0.1, 100] M_sun` cluster's mass resides above `3 M_sun`. Re-normalizing our archived synthetic study (`data/`, Salpeter `[3, 100]`) reduces its per-`M_sun` rates by `2.86×` (`p=0.25`: $Q_{\mathrm{strip,HI}}/M = 1.17\times 10^{44}$, $Q_{\mathrm{strip,HeII}}/M = 4.31\times 10^{42}\;\mathrm{s^{-1}\,M_\odot^{-1}}$ — still `>1.4 dex` above Table 4's `He II` at `20 Myr` due to the blackbody tail and uncalibrated lifetime/temperature sweep).
 
-### Share-Threshold Counts Across All 2,048 Replicas
+---
 
-| Threshold | `f > 50%` | `f > 90%` | `f > 99%` |
-| :---: | :---: | :---: | :---: |
-| H I (`>13.6 eV`) | 51 / 2,048 (2.5%) | 0 / 2,048 (0.0%) | 0 / 2,048 (0.0%) |
-| He I (`>24.6 eV`) | 1,761 / 2,048 (86.0%) | 1,176 / 2,048 (57.4%) | 230 / 2,048 (11.2%) |
-| He II (`>54.4 eV`) | 2,030 / 2,048 (99.1%) | 1,991 / 2,048 (97.2%) | 1,945 / 2,048 (95.0%) |
+## 5. Legacy Synthetic Archive (`data/`, Preserved Unchanged)
 
-### Age-Binned Mean Stripped Shares by Stripping Probability `p`
-
-| Shard (`p`) | Age bin | `n` | Mean H I share | Mean He I share | Mean He II share |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| 0 (0.10) | 3–5 Myr | 39 | 0.0129 | 0.0916 | 0.7468 |
-| 0 (0.10) | 10–20 Myr | 143 | 0.0408 | 0.6084 | 0.9999 |
-| 0 (0.10) | 30–42 Myr | 161 | 0.1240 | 0.9523 | 1.0000 |
-| 1 (0.25) | 3–5 Myr | 39 | 0.0355 | 0.1969 | 0.8284 |
-| 1 (0.25) | 10–20 Myr | 143 | 0.0971 | 0.7961 | 1.0000 |
-| 1 (0.25) | 30–42 Myr | 161 | 0.2527 | 0.9798 | 1.0000 |
-| 2 (0.40) | 3–5 Myr | 39 | 0.0516 | 0.2626 | 0.9043 |
-| 2 (0.40) | 10–20 Myr | 143 | 0.1418 | 0.8516 | 1.0000 |
-| 2 (0.40) | 30–42 Myr | 161 | 0.3442 | 0.9865 | 1.0000 |
-| 3 (0.55) | 3–5 Myr | 39 | 0.0752 | 0.3492 | 0.9411 |
-| 3 (0.55) | 10–20 Myr | 143 | 0.2033 | 0.9003 | 1.0000 |
-| 3 (0.55) | 30–42 Myr | 161 | 0.4289 | 0.9907 | 1.0000 |
+The original 2,048-replica (`4 × 512`, `40,960,000` draws) Salpeter `[3, 100] M_sun` blackbody archive remains intact and independently verified by `verify.py`:
+- Exact Salpeter `[3, 100] M_sun` expectation: `165,051.73 M_sun`; empirical mean: `164,996.12 ± 30.82 M_sun` (`SD = 1,409.73`, `z = -1.804`).
+- Blackbody tail truncation error (`n = 60` vs. `n = 500` at worst-case `x_min = 1.232709`): `0.000e+00`.
+- Zero violations of positivity, subset ordering (`0 ≤ Q_strip ≤ Q_tot`), or threshold monotonicity across all 2,048 replicas.
+- Shard-averaged legacy rates (per `[3, 100]` mass / re-normalized to Kroupa `[0.1, 100]` total mass):
+  - `p=0.10`: H I share `0.0713`, He I `0.7019`, He II `0.9803`; `Q_strip,HI/M` `1.298e44` (`4.546e43` Kroupa-norm), `Q_strip,HeII/M` `5.005e42` (`1.753e42` Kroupa-norm)
+  - `p=0.25`: H I share `0.1543`, He I `0.8077`, He II `0.9868`; `Q_strip,HI/M` `3.353e44` (`1.174e44` Kroupa-norm), `Q_strip,HeII/M` `1.231e43` (`4.309e42` Kroupa-norm)
+  - `p=0.40`: H I share `0.2171`, He I `0.8493`, He II `0.9926`; `Q_strip,HI/M` `5.431e44` (`1.902e44` Kroupa-norm), `Q_strip,HeII/M` `2.160e43` (`7.564e42` Kroupa-norm)
+  - `p=0.55`: H I share `0.2804`, He I `0.8796`, He II `0.9954`; `Q_strip,HI/M` `7.723e44` (`2.704e44` Kroupa-norm), `Q_strip,HeII/M` `3.110e43` (`1.089e43` Kroupa-norm)
 
 ---
 
 ## 6. Key Limitations and Open Questions
 
-1. **Blackbody vs. non-LTE atmospheres:** Real stripped stars show strong He II/metal line blanketing and wind opacities (Götberg et al. 2023, [arXiv:2307.00074](https://arxiv.org/abs/2307.00074); Ramachandran et al. 2024, [doi:10.1051/0004-6361/202449665](https://doi.org/10.1051/0004-6361/202449665)) that alter the >54.4 eV flux by orders of magnitude relative to a Planck function at the same `T_eff`.
-2. **Metallicity dependence:** Low-metallicity massive stars expand later and can produce a "helium-star desert" near `~15 M_sun` (Götberg et al. 2024, [arXiv:2412.05356](https://arxiv.org/abs/2412.05356)), which is not modeled by the constant-`p` parameter sweep here.
-3. **Binary population & accretor physics:** Mass-transfer timing, envelope stripping efficiency, transitional puffed-up phases, and spun-up/rejuvenated OB/Be companions are not explicitly evolved.
-4. **Separate MS output:** The archived JSON records `total` and `stripped` photon rates; the main-sequence residual is implied by `total - stripped ≥ 0`.
+- Single-star background emission in the share comparison uses the published `Starburst99` (`Z = 0.002`) column from Götberg et al. (2019) Table 4 rather than re-running `Starburst99`.
+- Stripped stars are evaluated at mid-He-burning ($X_{\mathrm{He,c}} = 0.5$) from the G18 Case B grid; puffed-up transitional phases (Ramachandran et al. 2024, [doi:10.1051/0004-6361/202449665](https://doi.org/10.1051/0004-6361/202449665)), mass-transfer-induced accretor rejuvenation/rotation, and binaries with $M_{1,\mathrm{init}} > 20\,M_\odot$ (`t < 10 Myr`) are not evolved explicitly.
+- Observed metal-poor stripped-star ionizing flux calibrations remain active (Drout et al. 2023, [arXiv:2307.00061](https://arxiv.org/abs/2307.00061); Götberg et al. 2023, [arXiv:2307.00074](https://arxiv.org/abs/2307.00074); Subramaniam et al. 2026, [doi:10.1007/s11214-026-01310-w](https://doi.org/10.1007/s11214-026-01310-w)).
+
+---
+
+## 7. Verified References
+
+1. Götberg, Y., de Mink, S. E., Groh, J. H., Kupfer, T., Crowther, P. A., Zapartas, E., & Renzo, M. (2018), *Spectral models for binary products*, A&A 615, A78, [arXiv:1802.03018](https://arxiv.org/abs/1802.03018).
+2. Götberg, Y., de Mink, S. E., Groh, J. H., Leitherer, C., & Norman, C. (2019), *The impact of stars stripped in binaries on the integrated spectra of stellar populations*, A&A 629, A134 (Table 4: `Z = 0.002`; Table 1: `Z = 0.014`), [arXiv:1908.06102](https://arxiv.org/abs/1908.06102).
+3. Hurley, J. R., Pols, O. R., & Tout, C. A. (2000), *Comprehensive analytic formulae for stellar evolution as a function of mass and metallicity*, MNRAS 315, 543, [astro-ph/0001295](https://arxiv.org/abs/astro-ph/0001295).
+4. Götberg, Y., et al. (2024), *The mass distribution of stars stripped in binaries: The effect of metallicity*, [arXiv:2412.05356](https://arxiv.org/abs/2412.05356).
+5. Drout, M. R., Götberg, Y., Ludwig, B. A., et al. (2023), *Discovery of the missing intermediate-mass helium stars stripped in binaries*, Science, [arXiv:2307.00061](https://arxiv.org/abs/2307.00061).
+6. Götberg, Y., Drout, M. R., Ji, A. P., et al. (2023), *Stellar properties of observed stars stripped in binaries in the Magellanic Clouds*, [arXiv:2307.00074](https://arxiv.org/abs/2307.00074).
+7. Ramachandran, V., Sander, A. A. C., Pauli, D., Klencki, J., et al. (2024), A&A 692, A90, [doi:10.1051/0004-6361/202449665](https://doi.org/10.1051/0004-6361/202449665).
+8. Subramaniam, A., et al. (2026), *Star Clusters in the Ultraviolet*, Space Science Reviews, [doi:10.1007/s11214-026-01310-w](https://doi.org/10.1007/s11214-026-01310-w).

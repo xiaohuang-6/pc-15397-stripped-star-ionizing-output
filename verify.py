@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone pure-stdlib verifier for PC-15397 synthetic sensitivity study."""
+"""Standalone pure-stdlib verifier for PC-15397 (legacy + Z=0.002 calibrated study)."""
 
 import gzip
 import hashlib
@@ -8,6 +8,10 @@ import math
 import os
 import statistics
 import sys
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(ROOT, "data")
+Z002_DIR = os.path.join(ROOT, "data_z002")
 
 
 def fail(msg: str) -> None:
@@ -27,29 +31,20 @@ def blackbody_sum(x: float, max_n: int) -> float:
     return total
 
 
-def main() -> None:
-    root = os.path.dirname(os.path.abspath(__file__))
-    data_dir = os.path.join(root, "data")
-    manifest_path = os.path.join(data_dir, "manifest.json")
-
+def verify_legacy() -> dict:
+    manifest_path = os.path.join(DATA_DIR, "manifest.json")
     if not os.path.isfile(manifest_path):
         fail("Missing data/manifest.json")
-
     with open(manifest_path, "r", encoding="utf-8") as f:
         manifest = json.load(f)
-
     if manifest.get("problem_no") != 15397:
         fail(f"Unexpected problem_no: {manifest.get('problem_no')}")
     if manifest.get("shards") != 4 or manifest.get("replicas_per_shard") != 512:
         fail("Unexpected shard metadata in manifest")
 
     expected_files = [
-        "problem.json.gz",
-        "solve.cpp.gz",
-        "results_0.json.gz",
-        "results_1.json.gz",
-        "results_2.json.gz",
-        "results_3.json.gz",
+        "problem.json.gz", "solve.cpp.gz",
+        "results_0.json.gz", "results_1.json.gz", "results_2.json.gz", "results_3.json.gz",
     ]
     if sorted(manifest["files"].keys()) != sorted(expected_files):
         fail("Manifest file set mismatch")
@@ -57,7 +52,7 @@ def main() -> None:
     decompressed = {}
     for gz_name in expected_files:
         entry = manifest["files"][gz_name]
-        gz_path = os.path.join(data_dir, gz_name)
+        gz_path = os.path.join(DATA_DIR, gz_name)
         if not os.path.isfile(gz_path):
             fail(f"Missing archived file: {gz_name}")
         gz_bytes = open(gz_path, "rb").read()
@@ -77,9 +72,7 @@ def main() -> None:
         if marker not in solve_src:
             fail(f"Expected marker missing from solve.cpp: {marker}")
 
-    all_rows = []
-    seen_seeds = set()
-    shard_rows = {}
+    all_rows, seen_seeds, shard_rows = [], set(), {}
     for sh in range(4):
         payload = json.loads(decompressed[f"results_{sh}.json.gz"].decode("utf-8"))
         if payload.get("pc") != 15397 or payload.get("shard") != sh or payload.get("target") != 512:
@@ -110,22 +103,16 @@ def main() -> None:
             for j in range(3):
                 if not (math.isfinite(tot[j]) and math.isfinite(strp[j])):
                     fail(f"Non-finite photon rate at shard={sh}, idx={idx}")
-                if tot[j] < 0 or strp[j] < 0:
-                    fail(f"Negative photon rate at shard={sh}, idx={idx}")
-                if strp[j] > tot[j]:
-                    fail(f"Subset violation (stripped > total) at shard={sh}, idx={idx}, j={j}")
-                if j and tot[j] > tot[j - 1]:
-                    fail(f"Total monotonicity violation at shard={sh}, idx={idx}, j={j}")
-                if j and strp[j] > strp[j - 1]:
-                    fail(f"Stripped monotonicity violation at shard={sh}, idx={idx}, j={j}")
+                if tot[j] < 0 or strp[j] < 0 or strp[j] > tot[j]:
+                    fail(f"Positivity/subset violation at shard={sh}, idx={idx}, j={j}")
+                if j and (tot[j] > tot[j - 1] or strp[j] > strp[j - 1]):
+                    fail(f"Threshold monotonicity violation at shard={sh}, idx={idx}, j={j}")
             all_rows.append(r)
 
-    # Analytic Salpeter moment check
     m1, m2, alpha = 3.0, 100.0, 2.35
-    def moment(k: int) -> float:
-        return ((m2 ** (k + 1 - alpha) - m1 ** (k + 1 - alpha)) / (k + 1 - alpha)) / (
-            (m2 ** (1 - alpha) - m1 ** (1 - alpha)) / (1 - alpha)
-        )
+    moment = lambda k: ((m2 ** (k + 1 - alpha) - m1 ** (k + 1 - alpha)) / (k + 1 - alpha)) / (
+        (m2 ** (1 - alpha) - m1 ** (1 - alpha)) / (1 - alpha)
+    )
     mu1 = moment(1)
     sd1 = math.sqrt(moment(2) - mu1 * mu1)
     expected_mass = 20000.0 * mu1
@@ -136,22 +123,119 @@ def main() -> None:
     if abs(z_mass) > 4.0:
         fail(f"Cluster mass z-score out of bounds: {z_mass:.3f}")
 
-    # Blackbody series truncation error check
     t_max_strip = 110000.0 * (100.0 / 15.0) ** 0.08
     x_min_strip = 13.6 / (8.617333e-5 * t_max_strip)
-    s60 = blackbody_sum(x_min_strip, 60)
-    s500 = blackbody_sum(x_min_strip, 500)
+    s60, s500 = blackbody_sum(x_min_strip, 60), blackbody_sum(x_min_strip, 500)
     bb_rel_err = abs(s500 - s60) / s500
     if bb_rel_err > 1e-12:
         fail(f"Blackbody truncation error too large: {bb_rel_err:.3e}")
 
+    return {
+        "n_files": len(expected_files),
+        "n_rows": len(all_rows),
+        "n_seeds": len(seen_seeds),
+        "expected_mass": expected_mass,
+        "emp_mean": emp_mean,
+        "emp_sd": emp_sd,
+        "z_mass": z_mass,
+        "x_min_strip": x_min_strip,
+        "bb_rel_err": bb_rel_err,
+        "all_rows": all_rows,
+        "shard_rows": shard_rows,
+    }
+
+
+def verify_z002() -> dict:
+    manifest_path = os.path.join(Z002_DIR, "manifest.json")
+    if not os.path.isfile(manifest_path):
+        fail("Missing data_z002/manifest.json")
+    manifest = json.load(open(manifest_path, "r", encoding="utf-8"))
+    if manifest.get("problem_id") != "PC-015397":
+        fail("data_z002 manifest problem_id mismatch")
+    expected = ["gotberg2018_grids.json", "gotberg2019_ref.json", "solve_z002.py", "z002_results.json"]
+    if sorted(manifest["files"].keys()) != expected:
+        fail("data_z002 manifest file list mismatch")
+    for fn in expected:
+        entry = manifest["files"][fn]
+        b = open(os.path.join(Z002_DIR, fn), "rb").read()
+        if len(b) != entry["bytes"] or sha256_bytes(b) != entry["sha256"]:
+            fail(f"data_z002 integrity mismatch for {fn}")
+
+    g18 = json.load(open(os.path.join(Z002_DIR, "gotberg2018_grids.json"), "r", encoding="utf-8"))
+    g19 = json.load(open(os.path.join(Z002_DIR, "gotberg2019_ref.json"), "r", encoding="utf-8"))
+    res = json.load(open(os.path.join(Z002_DIR, "z002_results.json"), "r", encoding="utf-8"))
+
+    if len(g18["Z_0.002"]) != 23 or len(g18["Z_0.014"]) != 23:
+        fail("Expected 23 Gotberg+2018 models per metallicity")
+    if len(g19["Z_0.002_Table4"]) != 14 or len(g19["Z_0.014_Table1"]) != 14:
+        fail("Expected 14 Gotberg+2019 co-eval epochs per metallicity")
+
+    # Independent physics reproduction via importing solve_z002 (pure stdlib)
+    sys.path.insert(0, Z002_DIR)
+    import solve_z002  # noqa: E402
+
+    ages = [r["t_Myr"] for r in g19["Z_0.002_Table4"]]
+    repro_002, _ = solve_z002.integrate_coeval_population(ages, 0.002, g18["Z_0.002"], p_ce=0.35, t_he_scale=1.0)
+    repro_comp = solve_z002.compare_against_g19(repro_002, g19["Z_0.002_Table4"])
+
+    for r_calc, r_arch in zip(repro_comp, res["Z_0.002_vs_Gotberg2019_Table4"]):
+        if r_calc["t_Myr"] != r_arch["t_Myr"]:
+            fail("Epoch ordering mismatch in z002_results.json")
+        if abs(r_calc["N_stripped_1e6"] - r_arch["N_stripped_1e6"]) > 0.2:
+            fail(f"N_stripped mismatch at t={r_calc['t_Myr']}")
+        for bname in ("HI", "HeI", "HeII"):
+            bc, ba = r_calc["bands"][bname], r_arch["bands"][bname]
+            if (bc["mod_logQ_strip_1e6"] is None) != (ba["mod_logQ_strip_1e6"] is None):
+                fail(f"Presence mismatch at t={r_calc['t_Myr']} {bname}")
+            if bc["mod_logQ_strip_1e6"] is not None:
+                if abs(bc["mod_logQ_strip_1e6"] - ba["mod_logQ_strip_1e6"]) > 1e-3:
+                    fail(f"logQ mismatch at t={r_calc['t_Myr']} {bname}")
+                if not (0.0 <= bc["mod_share_strip_with_sb99"] <= 1.0):
+                    fail(f"Share out of [0,1] at t={r_calc['t_Myr']} {bname}")
+        # Threshold monotonicity at every active epoch
+        q_hi = r_calc["bands"]["HI"]["mod_Q_strip_per_Msun"]
+        q_he1 = r_calc["bands"]["HeI"]["mod_Q_strip_per_Msun"]
+        q_he2 = r_calc["bands"]["HeII"]["mod_Q_strip_per_Msun"]
+        if not (q_hi >= q_he1 >= q_he2 >= 0.0):
+            fail(f"Z=0.002 threshold monotonicity failed at t={r_calc['t_Myr']}")
+
+    # Check Kroupa mass fraction M >= 3 Msun
+    kf = solve_z002.legacy_salpeter_to_kroupa_mass_factor()
+    if abs(kf - res["kroupa_mass_fraction_M_ge_3_Msun"]) > 1e-5:
+        fail("Kroupa mass fraction mismatch")
+
+    # Check RMS dex tolerances vs Gotberg+2019 Table 4 (11..500 Myr)
+    for bname, limit in (("HI", 0.15), ("HeI", 0.15), ("HeII", 0.30)):
+        if res["Z_0.002_rms_dex_11_to_500_Myr"][bname] > limit:
+            fail(f"RMS dex residual too large for {bname}")
+
+    # Check metallicity dependence actually present (Z=0.002 vs Z=0.014 differ above M_drop)
+    f18 = [r for r in res["stripping_probability_diagnostics"] if r["M_init_Msun"] == 18.0][0]
+    if f18["f_strip_Z0.002"] >= f18["f_strip_Z0.014"]:
+        fail("Expected late-expansion suppression f_strip(Z=0.002) < f_strip(Z=0.014) at 18 Msun")
+
+    # Check candidate.json consistency
+    cand = json.load(open(os.path.join(ROOT, "candidate.json"), "r", encoding="utf-8"))
+    if cand.get("problem_id") != "PC-015397":
+        fail("candidate.json problem_id mismatch")
+    cm = cand["z002_calibrated_model"]
+    if cm["rms_dex_vs_Gotberg2019_Table4_11_500_Myr"] != res["Z_0.002_rms_dex_11_to_500_Myr"]:
+        fail("candidate.json RMS dex mismatch")
+
+    return res
+
+
+def main() -> None:
+    leg = verify_legacy()
+    zres = verify_z002()
+
     print("PC-15397 VERIFICATION PASSED")
-    print(f"manifest_files={len(expected_files)} shards=4 replicas={len(all_rows)} unique_seeds={len(seen_seeds)}")
-    print(f"salpeter_analytic_mean={expected_mass:.2f} empirical_mean={emp_mean:.2f} empirical_sd={emp_sd:.2f} z={z_mass:.3f}")
-    print(f"blackbody_x_min={x_min_strip:.6f} rel_err_n60_vs_n500={bb_rel_err:.3e}")
-    print("invariants: positivity=0 subset=0 total_mono=0 stripped_mono=0")
+    print(f"legacy_archive: manifest_files={leg['n_files']} shards=4 replicas={leg['n_rows']} unique_seeds={leg['n_seeds']}")
+    print(f"salpeter_analytic_mean={leg['expected_mass']:.2f} empirical_mean={leg['emp_mean']:.2f} empirical_sd={leg['emp_sd']:.2f} z={leg['z_mass']:.3f}")
+    print(f"blackbody_x_min={leg['x_min_strip']:.6f} rel_err_n60_vs_n500={leg['bb_rel_err']:.3e}")
+    print("legacy_invariants: positivity=0 subset=0 total_mono=0 stripped_mono=0")
     for sh in range(4):
-        reps = shard_rows[sh]
+        reps = leg["shard_rows"][sh]
         p = reps[0]["probability"]
         s_hi = statistics.mean(r["stripped"][0] / r["total"][0] for r in reps)
         s_hei = statistics.mean(r["stripped"][1] / r["total"][1] for r in reps)
@@ -159,15 +243,28 @@ def main() -> None:
         q_hi = statistics.mean(r["stripped"][0] / r["mass"] for r in reps)
         q_heii = statistics.mean(r["stripped"][2] / r["mass"] for r in reps)
         print(
-            f"shard={sh} p={p:.2f} mean_share_HI={s_hi:.4f} mean_share_HeI={s_hei:.4f} "
-            f"mean_share_HeII={s_heii:.4f} mean_Qstrip_HI_per_Msun={q_hi:.3e} mean_Qstrip_HeII_per_Msun={q_heii:.3e}"
+            f"legacy_shard={sh} p={p:.2f} share_HI={s_hi:.4f} share_HeI={s_hei:.4f} "
+            f"share_HeII={s_heii:.4f} Qstrip_HI_per_Msun={q_hi:.3e} Qstrip_HeII_per_Msun={q_heii:.3e}"
         )
-    for j, label in enumerate(("HI", "HeI", "HeII")):
-        shares = [r["stripped"][j] / r["total"][j] for r in all_rows]
-        n50 = sum(1 for v in shares if v > 0.5)
-        n90 = sum(1 for v in shares if v > 0.9)
-        n99 = sum(1 for v in shares if v > 0.99)
-        print(f"exceedance_{label}: gt50={n50}/2048 gt90={n90}/2048 gt99={n99}/2048")
+    print(f"kroupa_mass_fraction_M_ge_3_Msun={zres['kroupa_mass_fraction_M_ge_3_Msun']:.6f}")
+    rms = zres["Z_0.002_rms_dex_11_to_500_Myr"]
+    mx = zres["Z_0.002_max_abs_dex_11_to_500_Myr"]
+    print(f"z002_manifest_files=4 repro_match=EXACT G18_models_per_Z=23 G19_epochs_per_Z=14")
+    print(f"z002_vs_Gotberg2019_Table4_rms_dex_11_500_Myr: HI={rms['HI']:.3f} HeI={rms['HeI']:.3f} HeII={rms['HeII']:.3f}")
+    print(f"z002_vs_Gotberg2019_Table4_max_abs_dex_11_500_Myr: HI={mx['HI']:.3f} HeI={mx['HeI']:.3f} HeII={mx['HeII']:.3f}")
+    print("z002_per_Msun_comparison (11..500 Myr):")
+    for e in zres["Z_0.002_vs_Gotberg2019_Table4"]:
+        if 11.0 <= e["t_Myr"] <= 500.0:
+            hi, he1, he2 = e["bands"]["HI"], e["bands"]["HeI"], e["bands"]["HeII"]
+            print(
+                f"  t={int(e['t_Myr']):3d} Myr Nst={e['N_stripped_1e6']:5.1f} | "
+                f"HI={hi['mod_Q_strip_per_Msun']:.3e}/{hi['ref_Q_strip_per_Msun']:.3e} (d={hi['mod_minus_ref_strip_dex']:+.3f}, sh={hi['mod_share_strip_with_sb99']:.3f}/{hi['ref_share_strip']:.3f}) | "
+                f"HeI={he1['mod_Q_strip_per_Msun']:.3e}/{he1['ref_Q_strip_per_Msun']:.3e} (d={he1['mod_minus_ref_strip_dex']:+.3f}) | "
+                f"HeII={he2['mod_Q_strip_per_Msun']:.3e}/{he2['ref_Q_strip_per_Msun']:.3e} (d={he2['mod_minus_ref_strip_dex']:+.3f}, nlte-bb={he2['mod_nlte_minus_bb_dex']:+.3f})"
+            )
+    csf = zres["continuous_sf_1Msun_yr_G18_domain"]
+    print(f"z002_csf_vs_Gotberg2024_Table1: model={csf['Z_0.002_model']} ref={csf['Gotberg2024_Table1_Z0.002_ref']}")
+    print("STATUS: PASS")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,22 @@
+{
+  "schema": "pc-15397-z002-manifest-v1",
+  "problem_id": "PC-015397",
+  "files": {
+    "gotberg2018_grids.json": {
+      "bytes": 15321,
+      "sha256": "038b9d74a23ced2eca4beb7414d69057a5e0be20775ff9f29e36a321c36061e3"
+    },
+    "gotberg2019_ref.json": {
+      "bytes": 10173,
+      "sha256": "310a3ee65b95e407f1f935218bb7a89061485ab94819d45e1fa39ef91c360b1e"
+    },
+    "solve_z002.py": {
+      "bytes": 27241,
+      "sha256": "0345b94c6fc0ca9da90d7dd58fc61d60a55b4a37378a7edfdd07ca623f14f8a1"
+    },
+    "z002_results.json": {
+      "bytes": 43510,
+      "sha256": "da844f2bb2407dc17966e4917d168b09722598e7290db645a8999a84aa982491"
+    }
+  }
+}
