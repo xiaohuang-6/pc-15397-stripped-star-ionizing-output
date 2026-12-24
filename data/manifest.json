@@ -1,0 +1,51 @@
+{
+  "files": {
+    "problem.json.gz": {
+      "gzip_sha256": "3ea4498408a5871a82cf38406c311a9e9f6d397e4d84dab045c6c69305bf74f1",
+      "gzip_size": 1292,
+      "original_name": "problem.json",
+      "original_sha256": "b956fbdebeff9e53f740f467b7e3b783656ebe418efecf027d27f26313173af3",
+      "original_size": 3102
+    },
+    "results_0.json.gz": {
+      "gzip_sha256": "4147f22ab0eeac0ac536b03fb39e37bc1c1d92f3770e643e6f5640773f5fed4e",
+      "gzip_size": 31966,
+      "original_name": "results_0.json",
+      "original_sha256": "6a417fcd9f3db27ffadc8c3bafb9316deb519f6581f6567075b56f4e2f3efa07",
+      "original_size": 127523
+    },
+    "results_1.json.gz": {
+      "gzip_sha256": "21ddba5092914714ad100fd4c36301683a1bf11ad67c7a2177e4ff08b520b398",
+      "gzip_size": 31886,
+      "original_name": "results_1.json",
+      "original_sha256": "e4c1bb08942f28ab7a31aea01fb1ca200ba9dd0c55018fcf78e2da0e9e56b56e",
+      "original_size": 128176
+    },
+    "results_2.json.gz": {
+      "gzip_sha256": "ad628e810bbed2c74569bf67c551bec6e62236631bbd567feaddc63a3015bd26",
+      "gzip_size": 31896,
+      "original_name": "results_2.json",
+      "original_sha256": "87e226963b5e6dc96d2494c838e255c37c4ad7c23031ae5c1681a3ca4fafceda",
+      "original_size": 127868
+    },
+    "results_3.json.gz": {
+      "gzip_sha256": "26ed2c19899720fbec6562e04ba8db2b2d00b3fd3c4a07071792165e3930942c",
+      "gzip_size": 31859,
+      "original_name": "results_3.json",
+      "original_sha256": "142a86e818d6dd30d55859f9e54a3e34c3080013cb037ed325fdc6507c9da521",
+      "original_size": 128404
+    },
+    "solve.cpp.gz": {
+      "gzip_sha256": "2f0443df8fb14fec81d125bd82c33c0d1dcfbd72c0423dc6e8e4cccb4c85118e",
+      "gzip_size": 3723,
+      "original_name": "solve.cpp",
+      "original_sha256": "906341035c1729749c5dada0c79b1ddba299779f910e8952f427d86363994fcd",
+      "original_size": 8523
+    }
+  },
+  "problem_id": "PC-015397",
+  "problem_no": 15397,
+  "replicas_per_shard": 512,
+  "shards": 4,
+  "total_replicas": 2048
+}

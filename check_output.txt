@@ -1,0 +1,12 @@
+PC-15397 VERIFICATION PASSED
+manifest_files=6 shards=4 replicas=2048 unique_seeds=2048
+salpeter_analytic_mean=165051.73 empirical_mean=164996.12 empirical_sd=1409.73 z=-1.804
+blackbody_x_min=1.232709 rel_err_n60_vs_n500=0.000e+00
+invariants: positivity=0 subset=0 total_mono=0 stripped_mono=0
+shard=0 p=0.10 mean_share_HI=0.0713 mean_share_HeI=0.7019 mean_share_HeII=0.9803 mean_Qstrip_HI_per_Msun=1.298e+44 mean_Qstrip_HeII_per_Msun=5.005e+42
+shard=1 p=0.25 mean_share_HI=0.1543 mean_share_HeI=0.8077 mean_share_HeII=0.9868 mean_Qstrip_HI_per_Msun=3.353e+44 mean_Qstrip_HeII_per_Msun=1.231e+43
+shard=2 p=0.40 mean_share_HI=0.2171 mean_share_HeI=0.8493 mean_share_HeII=0.9926 mean_Qstrip_HI_per_Msun=5.431e+44 mean_Qstrip_HeII_per_Msun=2.160e+43
+shard=3 p=0.55 mean_share_HI=0.2804 mean_share_HeI=0.8796 mean_share_HeII=0.9954 mean_Qstrip_HI_per_Msun=7.723e+44 mean_Qstrip_HeII_per_Msun=3.110e+43
+exceedance_HI: gt50=51/2048 gt90=0/2048 gt99=0/2048
+exceedance_HeI: gt50=1761/2048 gt90=1176/2048 gt99=230/2048
+exceedance_HeII: gt50=2030/2048 gt90=1991/2048 gt99=1945/2048
