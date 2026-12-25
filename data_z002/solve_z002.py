@@ -5,16 +5,22 @@ Uses pure Python 3 standard library only:
 - Kroupa (2001) IMF on [0.1, 100] M_sun normalized to M_cl = 10^6 M_sun
   with Moe & Di Stefano (2017) binary fraction and flat q in [0.1, 1]
   following Gotberg et al. (2019), A&A 629, A134, Sec. 2.2.
-- Sana et al. (2012) period law (M1 >= 15 M_sun) and Opik flat-in-log P
-  (M1 < 15 M_sun) on [P_min, 10^3.7 d], with Eggleton (1983) Roche-lobe
-  radii, stable Case A/B mass transfer thresholds q_crit,MS=0.65,
-  q_crit,HG=0.40, and CE survival fraction p_CE (fiducial 0.35).
+- Eggleton (1983) Roche-lobe radii, stable Case A/B mass transfer thresholds
+  q_crit,MS=0.65, q_crit,HG=0.40 (Gotberg et al. 2019, Sec. 2.2), an assumed
+  constant CE survival fraction p_CE (fiducial 0.35, replacing explicit
+  alpha_CE/lambda_CE), and assumed parametric radius scalings (r_ZAMS,
+  r_TAMS = 2.6 r_ZAMS, r_HG = min(1200, 40 (M/3)^1.35) R_sun, plus an assumed
+  2 M_sun-width logistic smoothing motivated qualitatively by M_strip,drop =
+  8.6 M_sun in Hovis-Afflerbach et al. 2025, arXiv:2412.05356).
+  No ad-hoc 100 R_sun cap is applied (removed in revision 2).
 - Metallicity-dependent stellar lifetimes from Hurley, Pols & Tout (2000),
   MNRAS 315, 543 (astro-ph/0001295), Eqs. (4)-(6) and Eq. (79), verified
   directly from the authors' arXiv source (mnpap2.tex).
-- Metallicity-dependent late-expansion Case B stripping cutoff from
-  Gotberg et al. (2024), arXiv:2412.05356 (M_strip,drop = 8.6 M_sun at
-  Z = 0.002; no drop at Z = 0.014).
+- Qualitative late-expansion reference: Hovis-Afflerbach et al. (2025,
+  arXiv:2412.05356; cited as Gotberg et al. 2024 in revision 1), Table 1
+  (M_strip,drop = 8.6 M_sun at Z = 0.002; no drop at Z = 0.014). Because
+  this model stops at M_init = 20 M_sun (M_strip <= 7.23 M_sun on the G18
+  grid), it does not sample the M_strip > 10 M_sun deficit reported there.
 - Non-LTE CMFGEN stripped-star parameters and ionizing photon rates
   (Q_0: HI >13.6 eV, Q_1: HeI >24.6 eV, Q_2: HeII >54.4 eV) interpolated
   directly from Gotberg et al. (2018), A&A 615, A78 (arXiv:1802.03018),
@@ -53,7 +59,7 @@ HPT_A = {
     10: (8.073972e-1,),
 }
 
-# Published late-expansion drop in stripped-star mass (Gotberg et al. 2024, arXiv:2412.05356)
+# Published late-expansion drop in stripped-star mass (Hovis-Afflerbach et al. 2025, arXiv:2412.05356)
 M_STRIP_DROP = {
     0.014: None,  # No drop at solar metallicity
     0.006: 27.8,
@@ -113,21 +119,17 @@ def zams_radius_approx(m_msun, Z):
 
 
 def r_heign_factor(m_init, Z):
-    """Fraction of Case B binaries initiating RLOF before core-He ignition.
+    """Assumed smooth logistic proxy for low-Z late-expansion onset.
 
-    Encodes the low-metallicity late-expansion suppression quantified by
-    Gotberg et al. (2024, arXiv:2412.05356), where massive stars at Z=0.002
-    remain compact (R <= 100 R_sun) until core He ignition above
-    M_strip,drop = 8.6 M_sun (M_init ~ 20 M_sun), while lower-mass stars
-    undergo full Case B expansion.
+    Heuristic assumption (width 2.0 M_sun, centered at m_init_drop = 21*(m_drop/8.6),
+    with a 0.25 blending floor in stripping_probability) motivated qualitatively
+    by M_strip,drop = 8.6 M_sun at Z=0.002 in Hovis-Afflerbach et al. (2025,
+    arXiv:2412.05356). Not derived from evolutionary radius tracks; sensitivity
+    with this term switched off is reported explicitly in z002_results.json.
     """
     m_drop = M_STRIP_DROP.get(Z)
     if m_drop is None:
         return 1.0
-    # At Z=0.002, M_strip = 8.6 M_sun corresponds to M_init ~ 21 M_sun.
-    # Smoothly transition across the onset of late expansion using Table 1
-    # ratios from Gotberg et al. (2024): M_strip in 5-10 M_sun is unsuppressed,
-    # while >10 M_sun drops by ~4.8x (301 -> 63) relative to Z=0.014.
     m_init_drop = 21.0 * (m_drop / 8.6)
     return 1.0 / (1.0 + math.exp((m_init - m_init_drop) / 2.0))
 
@@ -179,32 +181,33 @@ def kroupa_normalization_and_mean_system_mass():
     }
 
 
-def stripping_probability(m1, Z, p_ce=0.35, r_hg_max=100.0):
+def stripping_probability(m1, Z, p_ce=0.35, r_hg_coeff=40.0, r_tams_fac=2.6, use_late_exp_logistic=True):
     """Probability that a primary of mass m1 becomes a Case A/B stripped helium star.
 
-    Follows Gotberg et al. (2019), Sec. 2.2:
+    Published inputs (Gotberg et al. 2019, Sec. 2.2):
     - f_bin(m1) from Moe & Di Stefano (2017)
-    - q ~ Uniform[0.1, 1.0]; stable MS if q >= 0.65, stable HG if q >= 0.40,
-      CE survival probability p_ce if q < 0.40
+    - q ~ Uniform[0.1, 1.0]; q_crit,MS = 0.65, q_crit,HG = 0.40
     - Period distribution: flat in log P (m1 < 15 M_sun) or Sana+12 (log P)^-0.55
-      (m1 >= 15 M_sun) on [P_min, 10^3.7 d], where P_min is ZAMS Roche contact.
-    - Case B upper period set by R_max(m1, Z) at the base of the RGB/He ignition
-      (reflecting late expansion at low Z; Gotberg et al. 2024).
+      (m1 >= 15 M_sun) on [P_min, 10^3.7 d], with Eggleton (1983) Roche lobe.
+
+    Assumed simplified prescriptions (not taken from evolutionary tracks):
+    - Constant CE survival fraction p_ce = 0.35 (replacing alpha_CE/lambda_CE)
+    - ZAMS proxy r1_zams = 1.06 * m1^0.57 * (Z/0.014)^0.08 R_sun
+    - r_tams = 2.6 * r1_zams (r_tams_fac)
+    - r_hg_solar = min(1200.0, 40.0 * (m1/3.0)^1.35) R_sun (r_hg_coeff)
+    - Heuristic logistic r_heign_factor with 0.25 blending floor (2 M_sun width).
+    The undocumented 100 R_sun cap for Z <= 0.002, m1 >= 15 M_sun was removed in
+    revision 2.
     """
     fb = binary_fraction(m1)
     # Average over flat q in [0.1, 1.0] via 20-point midpoint rule
     n_q = 20
     q_grid = [0.1 + 0.9 * (i + 0.5) / n_q for i in range(n_q)]
     r1_zams = zams_radius_approx(m1, Z)
-    # Maximum radius reached on HG / before core He ignition [R_sun]
-    # Massive stars at solar Z expand to ~10^3 R_sun; at Z=0.002 late expansion
-    # limits pre-He-ignition radius above ~20 M_sun (Gotberg+24 Fig. 1).
-    r_tams = 2.6 * r1_zams
-    r_hg_solar = min(1200.0, 40.0 * (m1 / 3.0) ** 1.35)
-    exp_fac = r_heign_factor(m1, Z)
+    r_tams = r_tams_fac * r1_zams
+    r_hg_solar = min(1200.0, r_hg_coeff * (m1 / 3.0) ** 1.35)
+    exp_fac = r_heign_factor(m1, Z) if use_late_exp_logistic else 1.0
     r_hg = r_tams + (r_hg_solar - r_tams) * (0.25 + 0.75 * exp_fac)
-    if Z <= 0.002 and m1 >= 15.0:
-        r_hg = min(r_hg, r_hg_max)
 
     def period_cdf(logP, logP_min, logP_max, is_sana):
         if logP <= logP_min:
@@ -277,7 +280,16 @@ def interp_g18(grid, m_init):
     return out
 
 
-def integrate_coeval_population(ages_myr, Z, g18_grid, p_ce=0.35, t_he_scale=1.0):
+def integrate_coeval_population(
+    ages_myr,
+    Z,
+    g18_grid,
+    p_ce=0.35,
+    t_he_scale=1.0,
+    r_hg_coeff=40.0,
+    r_tams_fac=2.6,
+    use_late_exp_logistic=True,
+):
     """Deterministic high-order quadrature for a 10^6 M_sun co-eval burst."""
     norm = kroupa_normalization_and_mean_system_mass()
     sys_per_cl = norm["systems_per_1e6_Msun"]
@@ -300,7 +312,14 @@ def integrate_coeval_population(ages_myr, Z, g18_grid, p_ce=0.35, t_he_scale=1.0
         tms = t_ms_hpt2000(m1, Z)
         g = interp_g18(g18_grid, m1)
         the = t_he_ms_hpt2000(g["M_strip"]) * t_he_scale
-        p_tot, p_a, p_b = stripping_probability(m1, Z, p_ce=p_ce)
+        p_tot, p_a, p_b = stripping_probability(
+            m1,
+            Z,
+            p_ce=p_ce,
+            r_hg_coeff=r_hg_coeff,
+            r_tams_fac=r_tams_fac,
+            use_late_exp_logistic=use_late_exp_logistic,
+        )
         L_lsun = 10.0 ** g["logL"]
         T_K = g["T_eff_kK"] * 1000.0
         q_nlte = (10.0 ** g["logQ0"], 10.0 ** g["logQ1"], 10.0 ** g["logQ2"])
@@ -343,11 +362,12 @@ def integrate_coeval_population(ages_myr, Z, g18_grid, p_ce=0.35, t_he_scale=1.0
     return out, norm
 
 
-def check_gotberg2024_continuous_sf(Z, g18_grid, p_ce=0.35):
+def check_hovis2025_continuous_sf(Z, g18_grid, p_ce=0.35):
     """Expected equilibrium stripped-star counts for 1 M_sun/yr continuous SF.
 
-    Directly comparable to Gotberg et al. (2024), arXiv:2412.05356, Table 1
-    (over the G18 progenitor grid M_init in [2.0, 18.17] M_sun).
+    Directly comparable to Hovis-Afflerbach et al. (2025), arXiv:2412.05356,
+    Table 1 (over the G18 progenitor domain extended to 20.0 M_sun; M_strip > 10
+    M_sun is unsampled and therefore zero in this model).
     """
     norm = kroupa_normalization_and_mean_system_mass()
     sys_per_yr = norm["systems_per_1e6_Msun"] / 1.0e6
@@ -503,25 +523,55 @@ def main():
     sens_ages = [11.0, 20.0, 30.0, 50.0, 100.0, 200.0, 300.0, 500.0]
     unc_002 = mc_uncertainty_z002(sens_ages, g18["Z_0.002"])
 
-    # Check continuous SF equilibrium counts vs Gotberg+2024 Table 1
-    csf_002 = check_gotberg2024_continuous_sf(0.002, g18["Z_0.002"], p_ce=0.35)
-    csf_014 = check_gotberg2024_continuous_sf(0.014, g18["Z_0.014"], p_ce=0.35)
+    # Check continuous SF equilibrium counts vs Hovis-Afflerbach et al. (2025) Table 1
+    csf_002 = check_hovis2025_continuous_sf(0.002, g18["Z_0.002"], p_ce=0.35)
+    csf_014 = check_hovis2025_continuous_sf(0.014, g18["Z_0.014"], p_ce=0.35)
 
     # Mass-normalization conversion factor from Salpeter [3, 100] to Kroupa [0.1, 100]
     kroupa_ge3_frac = legacy_salpeter_to_kroupa_mass_factor()
 
     # RMS dex residuals across overlapping Table 4 epochs (11..500 Myr, excluding 1000 Myr boundary edge)
     overlap_ages = [11.0, 20.0, 30.0, 50.0, 100.0, 200.0, 300.0, 500.0]
-    rms_dex_002 = {}
-    max_abs_dex_002 = {}
-    for band in ("HI", "HeI", "HeII"):
-        diffs = [
-            e["bands"][band]["mod_minus_ref_strip_dex"]
-            for e in comp_002
-            if e["t_Myr"] in overlap_ages and e["bands"][band]["mod_minus_ref_strip_dex"] is not None
-        ]
-        rms_dex_002[band] = round(math.sqrt(sum(d * d for d in diffs) / len(diffs)), 3)
-        max_abs_dex_002[band] = round(max(abs(d) for d in diffs), 3)
+
+    def calc_rms_max(comp_rows):
+        rms_d, mx_d = {}, {}
+        for band in ("HI", "HeI", "HeII"):
+            diffs = [
+                e["bands"][band]["mod_minus_ref_strip_dex"]
+                for e in comp_rows
+                if e["t_Myr"] in overlap_ages and e["bands"][band]["mod_minus_ref_strip_dex"] is not None
+            ]
+            rms_d[band] = round(math.sqrt(sum(d * d for d in diffs) / len(diffs)), 3)
+            mx_d[band] = round(max(abs(d) for d in diffs), 3)
+        return rms_d, mx_d
+
+    rms_dex_002, max_abs_dex_002 = calc_rms_max(comp_002)
+
+    # One-factor-at-a-time parameter sensitivity on RMS dex (11-500 Myr, Z=0.002)
+    sens_configs = [
+        ("fiducial", {}),
+        ("r_HG_0.5x_coeff20", {"r_hg_coeff": 20.0}),
+        ("r_HG_2.0x_coeff80", {"r_hg_coeff": 80.0}),
+        ("r_TAMS_2.0x_rZAMS", {"r_tams_fac": 2.0}),
+        ("r_TAMS_3.2x_rZAMS", {"r_tams_fac": 3.2}),
+        ("p_CE_0.15", {"p_ce": 0.15}),
+        ("p_CE_0.55", {"p_ce": 0.55}),
+        ("t_He_0.80x", {"t_he_scale": 0.80}),
+        ("t_He_1.20x", {"t_he_scale": 1.20}),
+        ("late_exp_logistic_OFF", {"use_late_exp_logistic": False}),
+    ]
+    param_sens = []
+    for label, kw in sens_configs:
+        m_s, _ = integrate_coeval_population(ages_z002, 0.002, g18["Z_0.002"], **kw)
+        c_s = compare_against_g19(m_s, g19["Z_0.002_Table4"])
+        rm, mx = calc_rms_max(c_s)
+        c11 = [e for e in c_s if e["t_Myr"] == 11.0][0]
+        param_sens.append({
+            "case": label,
+            "rms_dex": rm,
+            "max_abs_dex": mx,
+            "d_HI_11Myr_dex": c11["bands"]["HI"]["mod_minus_ref_strip_dex"],
+        })
 
     # Legacy archived shard comparison (re-normalized to full Kroupa [0.1, 100] mass)
     legacy_dir = os.path.join(os.path.dirname(HERE), "data")
@@ -548,33 +598,46 @@ def main():
             },
         })
 
-    # Per-model stripping probability diagnostics at Z=0.002 vs Z=0.014
+    # Per-model stripping probability diagnostics at Z=0.002 vs Z=0.014 (no 100 R_sun cap)
     fstrip_diag = []
     for m1 in (3.0, 5.0, 8.0, 12.0, 16.0, 18.0, 25.0, 40.0):
         f002 = stripping_probability(m1, 0.002, p_ce=0.35)
+        f002_nolog = stripping_probability(m1, 0.002, p_ce=0.35, use_late_exp_logistic=False)
         f014 = stripping_probability(m1, 0.014, p_ce=0.35)
         fstrip_diag.append({
             "M_init_Msun": m1,
             "f_strip_Z0.002": round(f002[0], 4),
+            "f_strip_Z0.002_no_logistic": round(f002_nolog[0], 4),
             "f_strip_Z0.014": round(f014[0], 4),
             "ratio_002_over_014": round(f002[0] / f014[0], 3) if f014[0] > 0 else None,
+            "ratio_002_no_logistic_over_014": round(f002_nolog[0] / f014[0], 3) if f014[0] > 0 else None,
         })
 
     results = {
-        "schema": "pc-15397-z002-v1",
+        "schema": "pc-15397-z002-v2",
         "problem_id": "PC-015397",
         "model_parameters": {
             "imf": "Kroupa (2001) on [0.1, 100] M_sun",
             "cluster_mass_Msun": 1.0e6,
             "binary_fraction": "Moe & Di Stefano (2017): clip(0.09 + 0.63*log10(M1), 0, 1)",
-            "mass_ratio": "flat q in [0.1, 1.0]; q_crit,MS=0.65, q_crit,HG=0.40",
+            "mass_ratio": "flat q in [0.1, 1.0]; q_crit,MS=0.65, q_crit,HG=0.40 (Gotberg+2019 Sec. 2.2)",
             "p_CE_fiducial": 0.35,
+            "p_CE_note": "Assumed constant CE survival fraction replacing alpha_CE=1, lambda_CE=0.5 in Gotberg+2019 Sec. 2.2.",
             "p_CE_sensitivity": [0.15, 0.35, 0.55],
             "t_He_scale_sensitivity": [0.80, 1.00, 1.20],
-            "late_expansion_drop_Msun": {"Z_0.002": 8.6, "Z_0.014": None},
+            "radius_assumptions": {
+                "r_ZAMS": "1.06 * M^0.57 * (Z/0.014)^0.08 R_sun (assumed proxy for P_min)",
+                "r_TAMS": "2.6 * r_ZAMS (assumed constant factor)",
+                "r_HG_solar": "min(1200, 40.0 * (M/3.0)^1.35) R_sun (assumed parametric scaling)",
+                "r_heign_logistic": "1 / (1 + exp((M_init - 21*(m_drop/8.6)) / 2.0)) with 0.25 blending floor (assumed heuristic)",
+                "ad_hoc_100_Rsun_cap": "removed in revision 2",
+            },
+            "r_HG_coeff_sensitivity": [20.0, 40.0, 80.0],
+            "r_TAMS_fac_sensitivity": [2.0, 2.6, 3.2],
+            "late_expansion_drop_Msun_ref": {"Z_0.002": 8.6, "Z_0.014": None},
             "stripped_grid_domain_M_init_Msun": [2.0, 20.0],
             "g18_tabulated_domain_M_init_Msun": [2.0, 18.17],
-            "extrapolation_note": "Log-linearly extrapolated on [18.17, 20.0] M_sun from final two G18 grid points to match Gotberg+19 (Sec. 2.1) upper progenitor mass.",
+            "extrapolation_note": "Log-linearly extrapolated on [18.17, 20.0] M_sun from final two G18 grid points to match Gotberg+19 (Sec. 2.1) upper progenitor mass; M_strip > 10 M_sun is not sampled.",
         },
         "normalization": {k: round(v, 6) for k, v in norm.items()},
         "kroupa_mass_fraction_M_ge_3_Msun": round(kroupa_ge3_frac, 6),
@@ -584,12 +647,14 @@ def main():
         "Z_0.014_vs_Gotberg2019_Table1": comp_014,
         "Z_0.002_rms_dex_11_to_500_Myr": rms_dex_002,
         "Z_0.002_max_abs_dex_11_to_500_Myr": max_abs_dex_002,
+        "Z_0.002_parameter_sensitivity_11_to_500_Myr": param_sens,
         "Z_0.002_uncertainty_envelope_logQ_1e6": unc_002,
         "continuous_sf_1Msun_yr_G18_domain": {
             "Z_0.002_model": csf_002,
             "Z_0.014_model": csf_014,
-            "Gotberg2024_Table1_Z0.002_ref": {"1.0-1.4": 17168, "1.4-2.6": 10655, "2.6-5.0": 2913, "5.0-10.0": 1067},
-            "Gotberg2024_Table1_Z0.014_ref": {"1.0-1.4": 14733, "1.4-2.6": 9044, "2.6-5.0": 2579, "5.0-10.0": 912},
+            "HovisAfflerbach2025_Table1_Z0.002_ref": {"1.0-1.4": 17168, "1.4-2.6": 10655, "2.6-5.0": 2913, "5.0-10.0": 1067, ">10": 63},
+            "HovisAfflerbach2025_Table1_Z0.014_ref": {"1.0-1.4": 14733, "1.4-2.6": 9044, "2.6-5.0": 2579, "5.0-10.0": 912, ">10": 301},
+            "domain_note": "Model stops at M_init = 20 M_sun (M_strip <= 7.23 M_sun on the G18 grid) and does not sample M_strip > 10 M_sun where Hovis-Afflerbach et al. (2025, arXiv:2412.05356) Table 1 finds the 301 -> 63 deficit.",
         },
         "legacy_synthetic_renormalized": legacy_renorm,
     }
@@ -614,11 +679,14 @@ def main():
             f"HI mod={hi['mod_logQ_strip_1e6']} ref={hi['ref_logQ_strip_1e6']} (d={hi['mod_minus_ref_strip_dex']}, f={hi['mod_share_strip_with_sb99']:.3f}/{hi['ref_share_strip']:.3f}) | "
             f"HeII mod={he2['mod_logQ_strip_1e6']} ref={he2['ref_logQ_strip_1e6']} (d={he2['mod_minus_ref_strip_dex']}, nlte-bb={he2['mod_nlte_minus_bb_dex']})"
         )
-    print("\n--- Continuous SF (1 Msun/yr) vs Gotberg+2024 Table 1 ---")
+    print("\n--- Parameter Sensitivity RMS dex (11-500 Myr, Z=0.002) ---")
+    for row in param_sens:
+        print(f"  {row['case']:24s} | RMS={row['rms_dex']} | d_HI(11Myr)={row['d_HI_11Myr_dex']:+.3f}")
+    print("\n--- Continuous SF (1 Msun/yr) vs Hovis-Afflerbach+2025 Table 1 ---")
     print("  Z=0.002 model:", csf_002)
-    print("  Z=0.002 G24  :", results["continuous_sf_1Msun_yr_G18_domain"]["Gotberg2024_Table1_Z0.002_ref"])
+    print("  Z=0.002 HA25 :", results["continuous_sf_1Msun_yr_G18_domain"]["HovisAfflerbach2025_Table1_Z0.002_ref"])
     print("  Z=0.014 model:", csf_014)
-    print("  Z=0.014 G24  :", results["continuous_sf_1Msun_yr_G18_domain"]["Gotberg2024_Table1_Z0.014_ref"])
+    print("  Z=0.014 HA25 :", results["continuous_sf_1Msun_yr_G18_domain"]["HovisAfflerbach2025_Table1_Z0.014_ref"])
 
 
 if __name__ == "__main__":

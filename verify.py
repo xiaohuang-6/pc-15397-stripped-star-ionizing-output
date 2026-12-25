@@ -209,16 +209,23 @@ def verify_z002() -> dict:
         if res["Z_0.002_rms_dex_11_to_500_Myr"][bname] > limit:
             fail(f"RMS dex residual too large for {bname}")
 
-    # Check metallicity dependence actually present (Z=0.002 vs Z=0.014 differ above M_drop)
+    # Check removal of ad-hoc 100 R_sun cap: ratios at 16 and 18 M_sun match ~1.002 / ~0.985 (no 23-40% claim)
+    f16 = [r for r in res["stripping_probability_diagnostics"] if r["M_init_Msun"] == 16.0][0]
     f18 = [r for r in res["stripping_probability_diagnostics"] if r["M_init_Msun"] == 18.0][0]
-    if f18["f_strip_Z0.002"] >= f18["f_strip_Z0.014"]:
-        fail("Expected late-expansion suppression f_strip(Z=0.002) < f_strip(Z=0.014) at 18 Msun")
+    if abs(f16["ratio_002_over_014"] - 1.002) > 0.005 or abs(f18["ratio_002_over_014"] - 0.985) > 0.005:
+        fail(f"Unexpected cap-free stripping ratios at 16/18 M_sun: {f16['ratio_002_over_014']}, {f18['ratio_002_over_014']}")
+    sens = {r["case"]: r for r in res["Z_0.002_parameter_sensitivity_11_to_500_Myr"]}
+    for req_case in ("fiducial", "r_HG_0.5x_coeff20", "r_HG_2.0x_coeff80", "p_CE_0.15", "p_CE_0.55", "t_He_0.80x", "t_He_1.20x", "late_exp_logistic_OFF"):
+        if req_case not in sens:
+            fail(f"Missing parameter sensitivity case: {req_case}")
+    if sens["fiducial"]["rms_dex"] != res["Z_0.002_rms_dex_11_to_500_Myr"]:
+        fail("Sensitivity fiducial RMS mismatch")
 
     # Check candidate.json consistency
     cand = json.load(open(os.path.join(ROOT, "candidate.json"), "r", encoding="utf-8"))
     if cand.get("problem_id") != "PC-015397":
         fail("candidate.json problem_id mismatch")
-    cm = cand["z002_calibrated_model"]
+    cm = cand["z002_simplified_model"]
     if cm["rms_dex_vs_Gotberg2019_Table4_11_500_Myr"] != res["Z_0.002_rms_dex_11_to_500_Myr"]:
         fail("candidate.json RMS dex mismatch")
 
@@ -262,8 +269,14 @@ def main() -> None:
                 f"HeI={he1['mod_Q_strip_per_Msun']:.3e}/{he1['ref_Q_strip_per_Msun']:.3e} (d={he1['mod_minus_ref_strip_dex']:+.3f}) | "
                 f"HeII={he2['mod_Q_strip_per_Msun']:.3e}/{he2['ref_Q_strip_per_Msun']:.3e} (d={he2['mod_minus_ref_strip_dex']:+.3f}, nlte-bb={he2['mod_nlte_minus_bb_dex']:+.3f})"
             )
+    print("z002_parameter_sensitivity_11_500_Myr:")
+    for row in zres["Z_0.002_parameter_sensitivity_11_to_500_Myr"]:
+        r = row["rms_dex"]
+        print(f"  {row['case']:24s} HI={r['HI']:.3f} HeI={r['HeI']:.3f} HeII={r['HeII']:.3f} d_HI_11Myr={row['d_HI_11Myr_dex']:+.3f}")
+    fdiag = {int(r["M_init_Msun"]): r for r in zres["stripping_probability_diagnostics"]}
+    print(f"z002_cap_removed_ratios: M16={fdiag[16]['ratio_002_over_014']:.3f} M18={fdiag[18]['ratio_002_over_014']:.3f} M16_noLog={fdiag[16]['ratio_002_no_logistic_over_014']:.3f} M18_noLog={fdiag[18]['ratio_002_no_logistic_over_014']:.3f}")
     csf = zres["continuous_sf_1Msun_yr_G18_domain"]
-    print(f"z002_csf_vs_Gotberg2024_Table1: model={csf['Z_0.002_model']} ref={csf['Gotberg2024_Table1_Z0.002_ref']}")
+    print(f"z002_csf_vs_HovisAfflerbach2025_Table1: model={csf['Z_0.002_model']} ref={csf['HovisAfflerbach2025_Table1_Z0.002_ref']}")
     print("STATUS: PASS")
 
 

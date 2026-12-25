@@ -3,25 +3,31 @@
   "problem_no": 15397,
   "title": "Ionizing photon output of binary-stripped stars in metal-poor clusters",
   "status": "partially_resolved",
-  "submission_type": "metallicity_dependent_population_synthesis_and_legacy_sensitivity_archive",
-  "claim_scope": "Metallicity-dependent (Z=0.002 and Z=0.014) Kroupa [0.1,100] M_sun binary-population synthesis coupled directly to published Gotberg et al. (2018) CMFGEN non-LTE stripped-star grids, Hurley, Pols & Tout (2000) lifetimes, and Gotberg et al. (2024) late-expansion cutoff, quantitatively benchmarked per M_sun against Gotberg et al. (2019) Table 4 (Z=0.002) and Table 1 (Z=0.014). Retains the unchanged legacy 2,048-replica Salpeter [3,100] M_sun synthetic archive for transparency and normalization auditing.",
-  "z002_calibrated_model": {
+  "submission_type": "simplified_metallicity_dependent_population_synthesis_and_legacy_sensitivity_archive",
+  "claim_scope": "Simplified parametric metallicity-dependent (Z=0.002 and Z=0.014) Kroupa [0.1,100] M_sun binary-population synthesis coupled to published Gotberg et al. (2018) CMFGEN non-LTE stripped-star grids and Hurley, Pols & Tout (2000) lifetimes, benchmarked per M_sun against Gotberg et al. (2019) Table 4 (Z=0.002) and Table 1 (Z=0.014). Depends on explicit assumed radius scalings and p_CE=0.35 (sensitivity reported). The revision-1 late-expansion 23-40% stripping-reduction claim (arising from an undocumented 100 R_sun cap) is withdrawn in revision 2. Retains the unchanged legacy 2,048-replica Salpeter [3,100] M_sun synthetic archive for transparency and normalization auditing.",
+  "z002_simplified_model": {
     "metallicities_modeled": [0.002, 0.014],
     "imf": "Kroupa (2001) on [0.1, 100] M_sun",
     "cluster_mass_Msun": 1000000.0,
     "p_CE_fiducial": 0.35,
+    "p_CE_is_assumption": true,
     "p_CE_sensitivity": [0.15, 0.35, 0.55],
     "t_He_scale_sensitivity": [0.8, 1.0, 1.2],
-    "late_expansion_M_strip_drop_Msun": {"Z_0.002": 8.6, "Z_0.014": null},
+    "r_HG_coeff_sensitivity": [20.0, 40.0, 80.0],
+    "r_TAMS_fac_sensitivity": [2.0, 2.6, 3.2],
+    "ad_hoc_100_Rsun_cap": "removed",
+    "late_expansion_23_40pct_claim": "withdrawn",
     "g18_models_per_metallicity": 23,
     "g19_epochs_per_metallicity": 14,
     "kroupa_mass_fraction_M_ge_3_Msun": 0.350175,
-    "rms_dex_vs_Gotberg2019_Table4_11_500_Myr": {"HI": 0.069, "HeI": 0.083, "HeII": 0.19},
+    "rms_dex_vs_Gotberg2019_Table4_11_500_Myr": {"HI": 0.065, "HeI": 0.08, "HeII": 0.192},
     "max_abs_dex_vs_Gotberg2019_Table4_11_500_Myr": {"HI": 0.118, "HeI": 0.143, "HeII": 0.333},
+    "r_HG_sensitivity_HI_rms_dex": {"0.5x_coeff20": 0.136, "1.0x_coeff40": 0.065, "2.0x_coeff80": 0.095},
+    "cap_free_fstrip_ratios_002_over_014": {"M16": 1.002, "M18": 0.985, "M25": 0.834, "M40": 0.798},
     "HeII_nlte_minus_bb_dex_samples": {"11_Myr": -0.874, "20_Myr": -1.264, "100_Myr": -2.575, "500_Myr": -2.051},
-    "continuous_sf_Z0.002_vs_G24_Table1": {
-      "model": {"1.0-1.4": 19703.6, "1.4-2.6": 11670.6, "2.6-5.0": 2856.8, "5.0-10.0": 785.4},
-      "ref_G24": {"1.0-1.4": 17168, "1.4-2.6": 10655, "2.6-5.0": 2913, "5.0-10.0": 1067}
+    "continuous_sf_Z0.002_vs_HA25_Table1": {
+      "model": {"1.0-1.4": 19703.6, "1.4-2.6": 11670.6, "2.6-5.0": 2856.8, "5.0-10.0": 921.6},
+      "ref_HA25": {"1.0-1.4": 17168, "1.4-2.6": 10655, "2.6-5.0": 2913, "5.0-10.0": 1067, ">10": 63}
     }
   },
   "legacy_archive": {

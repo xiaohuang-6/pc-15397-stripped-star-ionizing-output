@@ -9,10 +9,10 @@ legacy_shard=2 p=0.40 share_HI=0.2171 share_HeI=0.8493 share_HeII=0.9926 Qstrip_
 legacy_shard=3 p=0.55 share_HI=0.2804 share_HeI=0.8796 share_HeII=0.9954 Qstrip_HI_per_Msun=7.723e+44 Qstrip_HeII_per_Msun=3.110e+43
 kroupa_mass_fraction_M_ge_3_Msun=0.350175
 z002_manifest_files=4 repro_match=EXACT G18_models_per_Z=23 G19_epochs_per_Z=14
-z002_vs_Gotberg2019_Table4_rms_dex_11_500_Myr: HI=0.069 HeI=0.083 HeII=0.190
+z002_vs_Gotberg2019_Table4_rms_dex_11_500_Myr: HI=0.065 HeI=0.080 HeII=0.192
 z002_vs_Gotberg2019_Table4_max_abs_dex_11_500_Myr: HI=0.118 HeI=0.143 HeII=0.333
 z002_per_Msun_comparison (11..500 Myr):
-  t= 11 Myr Nst= 94.6 | HI=6.608e+44/7.943e+44 (d=-0.080, sh=0.768/0.799) | HeI=4.170e+44/5.012e+44 (d=-0.080) | HeII=3.604e+42/3.981e+42 (d=-0.043, nlte-bb=-0.874)
+  t= 11 Myr Nst=126.3 | HI=8.821e+44/7.943e+44 (d=+0.046, sh=0.816/0.799) | HeI=5.566e+44/5.012e+44 (d=+0.046) | HeII=4.811e+42/3.981e+42 (d=+0.082, nlte-bb=-0.874)
   t= 20 Myr Nst=130.6 | HI=2.572e+44/2.512e+44 (d=+0.010, sh=0.953/0.952) | HeI=1.289e+44/1.585e+44 (d=-0.090) | HeII=1.282e+41/1.585e+41 (d=-0.092, nlte-bb=-1.264)
   t= 30 Myr Nst=148.8 | HI=1.034e+44/1.259e+44 (d=-0.085, sh=0.970/0.976) | HeI=4.538e+43/6.310e+43 (d=-0.143) | HeII=1.993e+40/3.162e+40 (d=-0.201, nlte-bb=-1.365)
   t= 50 Myr Nst=185.9 | HI=3.819e+43/5.012e+43 (d=-0.118, sh=0.987/0.990) | HeI=1.520e+43/1.995e+43 (d=-0.118) | HeII=1.165e+39/1.585e+39 (d=-0.134, nlte-bb=-1.703)
@@ -20,5 +20,17 @@ z002_per_Msun_comparison (11..500 Myr):
   t=200 Myr Nst=356.7 | HI=1.888e+42/1.995e+42 (d=-0.024, sh=1.000/1.000) | HeI=1.403e+41/1.585e+41 (d=-0.053) | HeII=5.410e+35/2.512e+35 (d=+0.333, nlte-bb=-2.550)
   t=300 Myr Nst=424.1 | HI=4.242e+41/3.981e+41 (d=+0.028, sh=1.000/1.000) | HeI=6.517e+40/6.310e+40 (d=+0.014) | HeII=5.893e+35/5.012e+35 (d=+0.070, nlte-bb=-1.605)
   t=500 Myr Nst=554.8 | HI=1.907e+40/1.585e+40 (d=+0.080, sh=1.000/1.000) | HeI=4.330e+38/3.981e+38 (d=+0.036) | HeII=9.360e+33/5.012e+33 (d=+0.271, nlte-bb=-2.051)
-z002_csf_vs_Gotberg2024_Table1: model={'1.0-1.4': 19703.6, '1.4-2.6': 11670.6, '2.6-5.0': 2856.8, '5.0-10.0': 785.4} ref={'1.0-1.4': 17168, '1.4-2.6': 10655, '2.6-5.0': 2913, '5.0-10.0': 1067}
+z002_parameter_sensitivity_11_500_Myr:
+  fiducial                 HI=0.065 HeI=0.080 HeII=0.192 d_HI_11Myr=+0.046
+  r_HG_0.5x_coeff20        HI=0.136 HeI=0.163 HeII=0.201 d_HI_11Myr=-0.010
+  r_HG_2.0x_coeff80        HI=0.095 HeI=0.079 HeII=0.222 d_HI_11Myr=+0.091
+  r_TAMS_2.0x_rZAMS        HI=0.066 HeI=0.073 HeII=0.197 d_HI_11Myr=+0.066
+  r_TAMS_3.2x_rZAMS        HI=0.069 HeI=0.088 HeII=0.190 d_HI_11Myr=+0.031
+  p_CE_0.15                HI=0.082 HeI=0.105 HeII=0.193 d_HI_11Myr=+0.012
+  p_CE_0.55                HI=0.066 HeI=0.066 HeII=0.197 d_HI_11Myr=+0.076
+  t_He_0.80x               HI=0.136 HeI=0.172 HeII=0.220 d_HI_11Myr=-0.048
+  t_He_1.20x               HI=0.115 HeI=0.103 HeII=0.223 d_HI_11Myr=+0.135
+  late_exp_logistic_OFF    HI=0.067 HeI=0.081 HeII=0.193 d_HI_11Myr=+0.061
+z002_cap_removed_ratios: M16=1.002 M18=0.985 M16_noLog=1.012 M18_noLog=1.008
+z002_csf_vs_HovisAfflerbach2025_Table1: model={'1.0-1.4': 19703.6, '1.4-2.6': 11670.6, '2.6-5.0': 2856.8, '5.0-10.0': 921.6} ref={'1.0-1.4': 17168, '1.4-2.6': 10655, '2.6-5.0': 2913, '5.0-10.0': 1067, '>10': 63}
 STATUS: PASS
